@@ -12,6 +12,8 @@
 
 - [x] Feature 01 — Interactive Dependency Map with configuration discovery,
   verified and inferred relationships, health states, and diagnostic evidence.
+- [x] Feature 02 — Root Cause Explorer with ranked evidence, cycle-safe
+  cascade analysis, and dependency-map highlights.
 
 ## Planned
 

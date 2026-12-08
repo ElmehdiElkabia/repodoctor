@@ -1,4 +1,8 @@
 services:
+  web:
+    image: nginx:alpine
+    depends_on:
+      - api
   api:
     build: .
     depends_on:
@@ -10,8 +14,8 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set a password to start PostgreSQL}"
-    expose:
-      - "5432"
+    ports:
+      - "127.0.0.1:15432:5432"
   cache:
     image: redis:7-alpine
     expose:

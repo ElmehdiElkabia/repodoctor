@@ -8,6 +8,7 @@ ComponentKind = Literal[
 ]
 ComponentState = Literal["healthy", "warning", "failed", "unknown"]
 Confidence = Literal["verified", "inferred"]
+Relationship = Literal["association", "dependency", "docker_host", "port_binding"]
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class GraphEdge:
     label: str
     confidence: Confidence
     evidence: Evidence
+    relationship: Relationship = "association"
 
 
 @dataclass(frozen=True)

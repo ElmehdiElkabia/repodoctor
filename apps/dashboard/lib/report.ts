@@ -1,4 +1,6 @@
 import { isDependencyMap, type DependencyMap } from "./dependency-map";
+import { isRootCauseAnalysis, type RootCauseAnalysis } from "./root-causes";
+import { isRecord } from "./utils";
 
 export type CheckStatus = "passed" | "failed" | "warning";
 
@@ -25,11 +27,8 @@ export type Report = {
   findings: Finding[];
   checks: CheckResult[];
   dependency_map?: DependencyMap;
+  root_causes?: RootCauseAnalysis;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function isFinding(value: unknown): value is Finding {
   return (
@@ -45,7 +44,8 @@ function isFinding(value: unknown): value is Finding {
 
 function isReport(value: unknown): value is Report {
   if (!isRecord(value)) return false;
-  const { root, projects, files_checked, findings, checks } = value;
+  const { root, projects, files_checked, findings, checks, dependency_map } =
+    value;
   return (
     typeof root === "string" &&
     Array.isArray(projects) &&
@@ -55,9 +55,15 @@ function isReport(value: unknown): value is Report {
     files_checked >= 0 &&
     Array.isArray(findings) &&
     findings.every(isFinding) &&
-    (value.dependency_map === undefined ||
-      isDependencyMap(value.dependency_map, findings.length)) &&
+    (dependency_map === undefined ||
+      isDependencyMap(dependency_map, findings.length)) &&
     Array.isArray(checks) &&
+    (value.root_causes === undefined ||
+      isRootCauseAnalysis(
+        value.root_causes,
+        findings.length,
+        dependency_map,
+      )) &&
     checks.every(
       (check: unknown) =>
         isRecord(check) &&

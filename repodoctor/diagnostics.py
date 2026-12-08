@@ -8,6 +8,7 @@ from .checks import python as python_checks
 from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
 from .project import Project, load_project, validate_root
+from .root_causes import analyze
 
 __all__ = ["Finding", "Report", "Severity", "diagnose"]
 
@@ -103,4 +104,5 @@ def diagnose(path: str | Path = ".") -> Report:
         tuple(project.kinds),
         tuple(checks),
         dependency_map,
+        analyze(findings, dependency_map),
     )

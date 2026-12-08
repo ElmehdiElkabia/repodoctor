@@ -111,6 +111,25 @@ The map is also included in CLI JSON and `POST /api/scan` as `dependency_map`.
 See the [demo and discovery scope](examples/README.md#dependency-map) for
 supported inputs and limitations.
 
+## Root Cause Explorer
+
+After a dashboard scan, open **Root Cause Explorer** to see ranked hypotheses,
+the findings behind them, and recommended next steps. Use **Show affected
+components** to highlight the hypothesis origin and possible downstream paths
+on the dependency map. The report separates confirmed scan failures from
+warnings and potential effects.
+
+The engine ranks observed failures before warnings, then orders failures by
+the number of components reached through declared paths and the total potential
+reach. The original finding order breaks ties. Declared paths are preferred
+when an inferred path reaches the same component.
+
+The CLI and API JSON include `root_causes.hypotheses`, with references into
+`findings` and `dependency_map`. See the
+[local port-conflict demo](examples/README.md#root-cause-explorer) for a
+reproducible cascade. Service availability and request failures require
+separate evidence. A graph path describes what could be affected at startup.
+
 ## Architecture
 
 ```mermaid

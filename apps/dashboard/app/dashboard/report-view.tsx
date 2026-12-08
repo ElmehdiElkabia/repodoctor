@@ -24,7 +24,9 @@ import {
   type CheckStatus,
   type Report,
 } from "@/lib/report";
+import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
+import { RootCauseExplorer } from "./root-cause-explorer";
 
 const DependencyMapView = dynamic(
   () => import("./dependency-map").then((module) => module.DependencyMapView),
@@ -138,7 +140,8 @@ function CheckRow({ check, report }: { check: CheckResult; report: Report }) {
 export function Dashboard() {
   const local = useSyncExternalStore(subscribe, isLoopback, serverSnapshot);
   const [report, setReport] = useState<Report>();
-  const [view, setView] = useState<"results" | "map">("results");
+  const [view, setView] = useState<"results" | "map" | "causes">("results");
+  const [highlightedCause, setHighlightedCause] = useState<RootCause>();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -149,6 +152,7 @@ export function Dashboard() {
     setError("");
     try {
       setReport(await scan());
+      setHighlightedCause(undefined);
       setFilter("all");
     } catch (failure) {
       setError(
@@ -295,9 +299,28 @@ export function Dashboard() {
             >
               Dependency map
             </Button>
+            <Button
+              variant={view === "causes" ? "default" : "outline"}
+              aria-pressed={view === "causes"}
+              onClick={() => setView("causes")}
+            >
+              Root Cause Explorer
+            </Button>
           </div>
           {view === "map" ? (
-            <DependencyMapView report={report} />
+            <DependencyMapView
+              report={report}
+              highlightedCause={highlightedCause}
+              onClearHighlight={() => setHighlightedCause(undefined)}
+            />
+          ) : view === "causes" ? (
+            <RootCauseExplorer
+              report={report}
+              onShowMap={(cause) => {
+                setHighlightedCause(cause);
+                setView("map");
+              }}
+            />
           ) : (
             <section
               aria-labelledby="results-heading"

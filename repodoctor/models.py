@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from .cause_models import RootCauseAnalysis
 from .graph_models import DependencyMap
 
 Severity = Literal["error", "warning"]
@@ -42,6 +43,7 @@ class Report:
     projects: tuple[ProjectKind, ...] = ()
     checks: tuple[CheckResult, ...] = ()
     dependency_map: DependencyMap = field(default_factory=DependencyMap)
+    root_causes: RootCauseAnalysis = field(default_factory=RootCauseAnalysis)
 
     @property
     def has_errors(self) -> bool:
@@ -51,6 +53,7 @@ class Report:
         return {
             "root": _json_path(str(self.root)),
             "dependency_map": self.dependency_map.to_dict(),
+            "root_causes": self.root_causes.to_dict(),
             "projects": list(self.projects),
             "files_checked": self.files_checked,
             "findings": [

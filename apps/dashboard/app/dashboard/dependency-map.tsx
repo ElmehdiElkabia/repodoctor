@@ -26,6 +26,7 @@ import {
   type GraphNode,
 } from "@/lib/dependency-map";
 import type { Report } from "@/lib/report";
+import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
 
 import "@xyflow/react/dist/style.css";
@@ -226,7 +227,15 @@ function Filter({
   );
 }
 
-function MapView({ graph, report }: { graph: DependencyMap; report: Report }) {
+function MapView({
+  graph,
+  report,
+  highlightedCause,
+}: {
+  graph: DependencyMap;
+  report: Report;
+  highlightedCause?: RootCause;
+}) {
   const [filters, setFilters] = useState<GraphFilters>(emptyFilters);
   const [selectedId, setSelectedId] = useState("");
   const visible = useMemo(
@@ -234,28 +243,58 @@ function MapView({ graph, report }: { graph: DependencyMap; report: Report }) {
     [graph, filters],
   );
   const selected = visible.nodes.find((node) => node.id === selectedId);
-  const nodes = useMemo(() => layout(visible.nodes), [visible.nodes]);
-  const edges = useMemo(
-    (): Edge[] =>
-      visible.edges.map((edge) => ({
+  const nodes = useMemo(() => {
+    const origins = new Set(highlightedCause?.origin_component_ids);
+    const affected = new Set(
+      highlightedCause?.affected.map((impact) => impact.component_id),
+    );
+    return layout(visible.nodes).map((node) => {
+      if (!highlightedCause) return node;
+      const origin = origins.has(node.id);
+      const impact = affected.has(node.id);
+      if (!origin && !impact)
+        return { ...node, style: { ...node.style, opacity: 0.48 } };
+      const color = origin ? "#fbbf24" : "#7dd3fc";
+      return {
+        ...node,
+        ariaLabel: `${node.ariaLabel}, ${origin ? "Hypothesis origin" : "Potentially affected"}`,
+        style: {
+          ...node.style,
+          borderColor: color,
+          boxShadow: `0 0 0 2px ${color}`,
+        },
+      };
+    });
+  }, [visible.nodes, highlightedCause]);
+  const edges = useMemo((): Edge[] => {
+    const traced = new Set(
+      highlightedCause?.affected.flatMap((impact) => impact.edge_ids),
+    );
+    return visible.edges.map((edge) => {
+      const highlighted = traced.has(edge.id);
+      const color = highlighted
+        ? "#7dd3fc"
+        : edge.confidence === "verified"
+          ? "#64bd9d"
+          : "#d5aa67";
+      return {
         id: edge.id,
         source: edge.source,
         target: edge.target,
         type: "smoothstep",
-        ariaLabel: `${edge.label}, ${edge.confidence}`,
+        ariaLabel: `${edge.label}, ${edge.confidence}${highlighted ? ", impact path" : ""}`,
         selectable: false,
+        zIndex: highlighted ? 1 : 0,
         style: {
-          stroke: edge.confidence === "verified" ? "#64bd9d" : "#d5aa67",
-          strokeWidth: 1.5,
+          stroke: color,
+          strokeWidth: highlighted ? 2.5 : 1.5,
           strokeDasharray: edge.confidence === "inferred" ? "5 4" : undefined,
+          opacity: highlightedCause && !highlighted ? 0.36 : 1,
         },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: edge.confidence === "verified" ? "#64bd9d" : "#d5aa67",
-        },
-      })),
-    [visible.edges],
-  );
+        markerEnd: { type: MarkerType.ArrowClosed, color },
+      };
+    });
+  }, [visible.edges, highlightedCause]);
 
   return (
     <>
@@ -392,7 +431,15 @@ function MapView({ graph, report }: { graph: DependencyMap; report: Report }) {
   );
 }
 
-export function DependencyMapView({ report }: { report: Report }) {
+export function DependencyMapView({
+  report,
+  highlightedCause,
+  onClearHighlight,
+}: {
+  report: Report;
+  highlightedCause?: RootCause;
+  onClearHighlight: () => void;
+}) {
   const graph = report.dependency_map;
   const scanIssues =
     report.checks.find((check) => check.id === "dependency-map")
@@ -409,6 +456,22 @@ export function DependencyMapView({ report }: { report: Report }) {
         <Network size={19} aria-hidden className="text-primary" /> Dependency
         map
       </h2>
+      {highlightedCause && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3">
+          <div>
+            <p className="text-sm font-medium break-words">
+              {highlightedCause.title}
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <span className="text-caution">Hypothesis origin</span>
+              <span className="text-sky-300">Potential impact path</span>
+            </p>
+          </div>
+          <Button variant="outline" onClick={onClearHighlight}>
+            Clear highlights
+          </Button>
+        </div>
+      )}
       {scanIssues.map((index) => (
         <p role="status" key={index} className="mb-4 text-sm text-caution">
           {report.findings[index].message} · {report.findings[index].path}
@@ -429,7 +492,11 @@ export function DependencyMapView({ report }: { report: Report }) {
           No supported components were found in this scan.
         </p>
       ) : (
-        <MapView graph={graph} report={report} />
+        <MapView
+          graph={graph}
+          report={report}
+          highlightedCause={highlightedCause}
+        />
       )}
     </section>
   );

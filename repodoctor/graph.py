@@ -12,6 +12,7 @@ from .graph_models import (
     Evidence,
     GraphEdge,
     GraphNode,
+    Relationship,
 )
 from .models import CheckResult, Finding
 from .project import Project
@@ -95,6 +96,7 @@ class _Graph:
         label: str,
         evidence: Evidence,
         confidence: Confidence = "verified",
+        relationship: Relationship = "association",
     ) -> None:
         if source not in self.nodes or target not in self.nodes:
             return
@@ -103,7 +105,7 @@ class _Graph:
             self.truncated = True
             return
         self.edges[edge_id] = GraphEdge(
-            edge_id, source, target, label, confidence, evidence
+            edge_id, source, target, label, confidence, evidence, relationship
         )
 
     def checked(
@@ -182,7 +184,13 @@ def _service_ports(graph: _Graph, service_id: str, port: Port, path: str) -> Non
         detail = f"Maps container port {port.target} to host {port.protocol.upper()} port {port.published}."
     evidence = Evidence(path, detail)
     graph.node(GraphNode(port_id, label, "port", evidence))
-    graph.link(service_id, port_id, relation, evidence)
+    graph.link(
+        service_id,
+        port_id,
+        relation,
+        evidence,
+        relationship="port_binding" if port.published is not None else "association",
+    )
 
 
 def _services(graph: _Graph, compose: Compose) -> dict[str, list[str]]:
@@ -206,6 +214,7 @@ def _services(graph: _Graph, compose: Compose) -> dict[str, list[str]]:
             service_id,
             "Defines service",
             Evidence(compose.path, "Compose services entry."),
+            relationship="docker_host",
         )
         if service.builds_root:
             graph.link(
@@ -224,6 +233,7 @@ def _services(graph: _Graph, compose: Compose) -> dict[str, list[str]]:
                 f"service:{dependency}",
                 "Depends on",
                 Evidence(compose.path, "Explicit Compose depends_on declaration."),
+                relationship="dependency",
             )
     return stores
 
@@ -251,7 +261,7 @@ def _infer_data_links(
         target = candidates[0] if candidates else f"data-hint:{store}"
         if not candidates:
             graph.node(GraphNode(target, technology, kind, evidence, "Client hint"))
-        graph.link(source, target, "Likely uses", evidence, "inferred")
+        graph.link(source, target, "Likely uses", evidence, "inferred", "dependency")
 
 
 def discover(

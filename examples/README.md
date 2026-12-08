@@ -58,7 +58,7 @@ repodoctor dashboard examples/dependency-map
 
 Open [the local dashboard](http://127.0.0.1:8765/dashboard/), choose **Run scan**,
 and select **Dependency map**. The example declares React, Next.js, and Flask
-alongside Compose services for the API, PostgreSQL, and Redis. The API's
+alongside Compose services for the web service, API, PostgreSQL, and Redis. The API's
 `depends_on` entries and published port are verified declarations. The
 PostgreSQL and Redis clients suggest separate inferred links. Missing demo
 packages can produce failed framework environment checks. Compose services
@@ -90,3 +90,31 @@ for discovery. A JSON-only example is
   shown without a health probe. Compose overrides, includes, YAML merges,
   profiles, variable interpolation, and port ranges are outside discovery
   scope. The map discloses when its size limits truncate the result.
+
+
+## Root Cause Explorer
+
+Use the dependency-map project to see how a confirmed port conflict can
+affect several services in Compose startup order. In a separate terminal,
+hold the demo's PostgreSQL host port open on loopback:
+
+```sh
+python -c 'import socket, time; s = socket.socket(); s.bind(("127.0.0.1", 15432)); s.listen(); time.sleep(3600)'
+```
+
+From the checkout with the dashboard built, run:
+
+```sh
+repodoctor dashboard examples/dependency-map
+```
+
+Open the dashboard, choose **Run scan**, then select **Root Cause Explorer**.
+Choose **TCP port 15432 is occupied** and expand the potential impact on
+`web`. The path runs from the occupied host port to `db`, then to `api`
+and `web` through Compose dependencies. Select **Show affected components**
+to highlight the same path. On the CLI the same evidence is available through
+`repodoctor scan examples/dependency-map --json`.
+
+The test observes the port conflict. The database, API, and web effects are
+hypotheses based on startup configuration. A running database
+might already own the port. Use Ctrl+C to stop the test listener.

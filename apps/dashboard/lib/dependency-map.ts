@@ -1,3 +1,5 @@
+import { isRecord } from "./utils";
+
 export const componentKinds = {
   project: "Project",
   frontend: "Frontend",
@@ -19,6 +21,14 @@ export const componentStates = {
 export type ComponentKind = keyof typeof componentKinds;
 export type ComponentState = keyof typeof componentStates;
 export type Confidence = "verified" | "inferred";
+const relationships = [
+  "association",
+  "dependency",
+  "docker_host",
+  "port_binding",
+] as const;
+export type Relationship = (typeof relationships)[number];
+const relationshipSet: ReadonlySet<unknown> = new Set(relationships);
 
 type Evidence = { path: string; description: string };
 
@@ -39,6 +49,7 @@ export type GraphEdge = {
   target: string;
   label: string;
   confidence: Confidence;
+  relationship?: Relationship;
   evidence: Evidence;
 };
 
@@ -48,13 +59,9 @@ export type DependencyMap = {
   truncated: boolean;
 };
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function evidence(value: unknown): value is Evidence {
   return (
-    record(value) &&
+    isRecord(value) &&
     typeof value.path === "string" &&
     typeof value.description === "string"
   );
@@ -65,7 +72,7 @@ export function isDependencyMap(
   findingCount: number,
 ): value is DependencyMap {
   if (
-    !record(value) ||
+    !isRecord(value) ||
     !Array.isArray(value.nodes) ||
     !Array.isArray(value.edges) ||
     typeof value.truncated !== "boolean"
@@ -75,7 +82,7 @@ export function isDependencyMap(
   const nodeIds = new Set<string>();
   for (const node of value.nodes as unknown[]) {
     if (
-      !record(node) ||
+      !isRecord(node) ||
       typeof node.id !== "string" ||
       nodeIds.has(node.id) ||
       typeof node.label !== "string" ||
@@ -102,7 +109,7 @@ export function isDependencyMap(
   const edgeIds = new Set<string>();
   for (const edge of value.edges as unknown[]) {
     if (
-      !record(edge) ||
+      !isRecord(edge) ||
       typeof edge.id !== "string" ||
       edgeIds.has(edge.id) ||
       typeof edge.source !== "string" ||
@@ -111,6 +118,8 @@ export function isDependencyMap(
       !nodeIds.has(edge.target) ||
       typeof edge.label !== "string" ||
       (edge.confidence !== "verified" && edge.confidence !== "inferred") ||
+      (edge.relationship !== undefined &&
+        !relationshipSet.has(edge.relationship)) ||
       !evidence(edge.evidence)
     )
       return false;
