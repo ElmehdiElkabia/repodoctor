@@ -19,7 +19,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dashboard = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+dashboard = [
+    "fastapi>=0.165.2,<1",
+    "starlette>=1.6,<2",
+    "uvicorn>=0.34,<1",
+]
 dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1"]
 
 [project.scripts]

@@ -4,10 +4,12 @@ import os
 import platform
 import re
 import site
+import sys
 import sysconfig
 import warnings
 from collections.abc import Iterator
-from importlib.metadata import distributions
+from importlib.metadata import DistributionFinder, MetadataPathFinder
+from itertools import islice
 from pathlib import Path
 
 from packaging.markers import UndefinedComparison, UndefinedEnvironmentName
@@ -20,6 +22,8 @@ from ..models import Finding
 from ..project import Project, read_file
 
 _EXCLUDED_DIRECTORIES = {"__pycache__", "build", "dist", "node_modules", "venv"}
+_MAX_SCAN_ENTRIES = 50_000
+_MAX_SOURCE_BYTES = 64 * 1024 * 1024
 _PYTHON_PIN = re.compile(r"\d+(?:\.\d+){0,2}")
 
 
@@ -64,9 +68,13 @@ def installed_distributions() -> dict[str, str]:
     paths.extend(site.getsitepackages())
     if site.ENABLE_USER_SITE:
         paths.append(site.getusersitepackages())
-    active_paths = dict.fromkeys(paths)
+    known_paths = {Path(path).resolve() for path in paths}
+    active_paths = dict.fromkeys(
+        path for path in sys.path if path and Path(path).resolve() in known_paths
+    )
     installed: dict[str, str] = {}
-    for dist in distributions(path=list(active_paths)):
+    context = DistributionFinder.Context(path=list(active_paths))
+    for dist in MetadataPathFinder.find_distributions(context):
         metadata = dist.metadata
         names = metadata.get_all("Name")
         versions = metadata.get_all("Version")
@@ -111,6 +119,8 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
                 filename,
                 recommendation="Install the declared dependencies into the active Python environment.",
             )
+        elif requirement.url:
+            skipped_files.add(filename)
         elif requirement.specifier:
             try:
                 compatible = requirement.specifier.contains(
@@ -134,64 +144,97 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
             "python-dependencies-unverified",
             "Some Python dependency declarations could not be checked",
             filename,
-            recommendation="Check the requirement syntax and verify installer-specific directives manually.",
+            recommendation="Check requirement syntax and verify direct URLs and installer-specific directives manually.",
         )
+
+
+def _source_files(root: Path, findings: list[Finding]) -> Iterator[Path]:
+    directories = [root]
+    remaining = _MAX_SCAN_ENTRIES
+    while directories:
+        directory = directories.pop()
+        try:
+            if directory.is_symlink():
+                continue
+            with os.scandir(directory) as stream:
+                entries = list(islice(stream, remaining + 1))
+            if len(entries) > remaining:
+                findings.append(_scan_limit())
+                return
+            remaining -= len(entries)
+
+            children = []
+            for entry in sorted(entries, key=lambda item: item.name):
+                if entry.is_symlink():
+                    continue
+                path = Path(entry.path)
+                if entry.is_dir(follow_symlinks=False):
+                    if (
+                        not entry.name.startswith(".")
+                        and entry.name not in _EXCLUDED_DIRECTORIES
+                        and not (path / "pyvenv.cfg").is_file()
+                    ):
+                        children.append(path)
+                elif path.suffix == ".py":
+                    yield path
+            directories.extend(reversed(children))
+        except OSError:
+            findings.append(
+                Finding(
+                    "error",
+                    "directory-read",
+                    "Could not read this directory",
+                    directory.relative_to(root).as_posix(),
+                    recommendation="Check the directory permissions and scan again.",
+                )
+            )
 
 
 def check_source(root: Path, findings: list[Finding]) -> int:
-    def record_walk_error(error: OSError) -> None:
-        location = (
-            Path(error.filename).relative_to(root) if error.filename else Path(".")
-        )
-        findings.append(
-            Finding(
-                "error",
-                "directory-read",
-                "Could not read this directory",
-                location.as_posix(),
-                recommendation="Check the directory permissions and scan again.",
-            )
-        )
-
     files_checked = 0
-    for directory, subdirectories, filenames in os.walk(
-        root, onerror=record_walk_error
-    ):
-        subdirectories[:] = sorted(
-            name
-            for name in subdirectories
-            if not name.startswith(".") and name not in _EXCLUDED_DIRECTORIES
-        )
-        for filename in sorted(filenames):
-            source = Path(directory) / filename
-            if source.suffix != ".py" or source.is_symlink():
-                continue
-            relative = source.relative_to(root).as_posix()
-            files_checked += 1
-            try:
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", SyntaxWarning)
-                    warnings.simplefilter("ignore", DeprecationWarning)
-                    compile(read_file(source), relative, "exec", dont_inherit=True)
-            except SyntaxError as error:
-                findings.append(
-                    Finding(
-                        "error",
-                        "python-syntax",
-                        "Python could not compile this source file",
-                        relative,
-                        error.lineno,
-                        "Check the syntax at the reported line using the project's supported Python version.",
-                    )
+    source_bytes = 0
+    for source in _source_files(root, findings):
+        relative = source.relative_to(root).as_posix()
+        try:
+            data = read_file(source)
+            source_bytes += len(data)
+            if source_bytes > _MAX_SOURCE_BYTES:
+                findings.append(_scan_limit())
+                break
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                warnings.simplefilter("ignore", DeprecationWarning)
+                compile(data, relative, "exec", dont_inherit=True)
+        except SyntaxError as error:
+            findings.append(
+                Finding(
+                    "error",
+                    "python-syntax",
+                    "Python could not compile this source file",
+                    relative,
+                    error.lineno,
+                    "Check the syntax at the reported line using the project's supported Python version.",
                 )
-            except (OSError, OverflowError, RecursionError):
-                findings.append(
-                    Finding(
-                        "error",
-                        "source-read",
-                        "Could not check this source file",
-                        relative,
-                        recommendation="Check permissions, file size, and whether the file is regular.",
-                    )
+            )
+        except (OSError, OverflowError, RecursionError):
+            findings.append(
+                Finding(
+                    "error",
+                    "source-read",
+                    "Could not check this source file",
+                    relative,
+                    recommendation="Check permissions, file size, and whether the file is regular.",
                 )
+            )
+        files_checked += 1
     return files_checked
+
+
+def _scan_limit() -> Finding:
+    return Finding(
+        "warning",
+        "python-scan-limited",
+        "Python source scan reached its work limit",
+        ".",
+        recommendation="Scan a smaller directory to check the remaining Python files.",
+    )

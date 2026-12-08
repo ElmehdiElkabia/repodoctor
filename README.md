@@ -99,10 +99,12 @@ checks Python 3.11 and 3.14 and builds the dashboard on Node.js 22.
 
 Scan each workspace root with its own manifest. The MVP checks direct
 dependencies. Yarn Plug'n'Play installs, transitive graphs, Python optional
-extras, and pip-specific options or requirement includes require manual
+extras, direct URL provenance, and pip-specific options or requirement includes require manual
 verification. Docker probes the default local socket or named pipe, and TCP
 port findings reflect the state at scan time.
 
 See the [architecture notes](docs/architecture.md) for the scan boundary and
 module layout, the [roadmap](ROADMAP.md) for planned improvements, and the
 [MIT license](LICENSE) for usage terms.
+
+The [first-release audit](docs/architecture.md#first-release-audit) records the fixes, verification, and remaining trust boundaries.

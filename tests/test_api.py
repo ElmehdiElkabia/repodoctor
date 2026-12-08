@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 from pathlib import Path
 
 import httpx
@@ -37,7 +39,10 @@ async def test_api_report_and_dashboard_assets(
         transport=transport, base_url="http://127.0.0.1:8765"
     ) as client:
         assert (await client.get("/")).text == "<h1>RepoDoctor</h1>"
-        assert (await client.get("/dashboard/")).text == "<h1>dashboard</h1>"
+        dashboard = await client.get("/dashboard/")
+        assert dashboard.text == "<h1>dashboard</h1>"
+        assert dashboard.headers["content-security-policy"] == "frame-ancestors 'none'"
+        assert dashboard.headers["x-frame-options"] == "DENY"
         assert (await client.get("/docs/")).text == "<h1>docs</h1>"
         response = await client.post(
             "/api/scan", headers={"Origin": "http://127.0.0.1:8765"}
@@ -85,3 +90,43 @@ async def test_api_rejects_cross_origin_and_path_selection(tmp_path: Path) -> No
         assert (await client.post("/api/scan", json={"path": "/"})).status_code == 400
         assert (await client.get("/api/scan")).status_code == 405
         assert (await client.post("/api/scan")).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_api_reports_unavailable_repository(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    app = create_app(project)
+    project.rmdir()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost:8765"
+    ) as client:
+        response = await client.post("/api/scan")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "The configured repository is unavailable"
+
+
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="Linux non-UTF-8 filenames"
+)
+@pytest.mark.anyio
+async def test_report_serializes_a_non_utf8_filename(tmp_path: Path) -> None:
+    source = tmp_path / os.fsdecode(b"sample-\xff.py")
+    source.write_text("return 42")
+    transport = httpx.ASGITransport(app=create_app(tmp_path))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost:8765"
+    ) as client:
+        response = await client.post("/api/scan")
+
+    assert response.status_code == 200
+    assert response.json() == diagnose(tmp_path).to_dict()
+    assert (
+        next(
+            finding["path"]
+            for finding in response.json()["findings"]
+            if finding["code"] == "python-syntax"
+        )
+        == r"sample-\udcff.py"
+    )

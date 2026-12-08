@@ -49,6 +49,10 @@ class Project:
         path = self.root / name
         return path.is_symlink() or path.is_file()
 
+    def has_entry(self, name: str) -> bool:
+        path = self.root / name
+        return path.is_symlink() or path.exists()
+
     def text(self, filename: str) -> str | None:
         try:
             return read_file(self.root / filename).decode("utf-8-sig")
@@ -67,13 +71,30 @@ class Project:
             return None
 
 
+def _unique_json_object(entries: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in entries:
+        if key in result:
+            raise ValueError("Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError("Invalid JSON constant")
+
+
 def _load_manifest(project: Project, filename: str) -> dict[str, Any]:
     try:
         data = read_file(project.root / filename)
         parsed = (
             tomllib.loads(data.decode("utf-8"))
             if filename.endswith(".toml")
-            else json.loads(data)
+            else json.loads(
+                data,
+                object_pairs_hook=_unique_json_object,
+                parse_constant=_reject_json_constant,
+            )
         )
         if not isinstance(parsed, dict):
             raise TypeError("Manifest root must be an object")

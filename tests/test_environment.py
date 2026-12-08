@@ -187,3 +187,158 @@ def test_unverifiable_python_requirements_do_not_abort_scan(tmp_path: Path) -> N
     assert [finding.code for finding in report.findings] == [
         "python-dependencies-unverified"
     ]
+
+
+def test_dotenv_requires_assignment_and_reports_malformed_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("RD_UNSET", "RD_EMPTY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env.example").write_text(
+        'RD_UNSET\nRD_EMPTY=ignored\nRD_INVALID="unterminated'
+    )
+    (tmp_path / ".env").write_text("RD_UNSET\nRD_EMPTY=\n")
+
+    findings = diagnose(tmp_path).findings
+
+    assert [
+        (item.code, item.path, item.line) for item in findings if "env" in item.code
+    ] == [
+        ("invalid-env-entry", ".env.example", 3),
+        ("missing-env", ".env.example", None),
+    ]
+    assert next(item for item in findings if item.code == "missing-env").message == (
+        "Environment variable RD_UNSET is missing"
+    )
+    assert "unterminated" not in str(findings)
+
+
+def test_port_without_a_supported_socket_family_is_unverified(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import errno
+
+    def unavailable(*args: object) -> None:
+        raise OSError(errno.EAFNOSUPPORT, "not available")
+
+    (tmp_path / "repodoctor.toml").write_text("ports = [8000]")
+    monkeypatch.setattr(socket, "socket", unavailable)
+
+    report = diagnose(tmp_path)
+
+    assert [item.code for item in report.findings if item.code.startswith("port-")] == [
+        "port-unavailable"
+    ]
+    assert (
+        next(check for check in report.checks if check.id == "ports").status
+        == "warning"
+    )
+
+
+def test_source_scan_skips_custom_virtualenv_and_marks_partial_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "sample"')
+    (tmp_path / "first.py").write_text("x = 1\n")
+    (tmp_path / "second.py").write_text("y = 2\n")
+    venv = tmp_path / "custom-venv"
+    venv.mkdir()
+    (venv / "pyvenv.cfg").touch()
+    (venv / "broken.py").write_text("return 42\n")
+
+    complete = diagnose(tmp_path)
+    assert complete.files_checked == 2
+    assert not complete.findings
+
+    monkeypatch.setattr(python_checks, "_MAX_SOURCE_BYTES", 6)
+    partial = diagnose(tmp_path)
+    assert partial.files_checked == 1
+    assert [item.code for item in partial.findings] == ["python-scan-limited"]
+
+
+def test_source_entry_limit_reports_partial_scan_before_any_source_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "main.py").touch()
+    (tmp_path / "README.md").touch()
+    monkeypatch.setattr(python_checks, "_MAX_SCAN_ENTRIES", 1)
+
+    report = diagnose(tmp_path)
+
+    assert report.files_checked == 0
+    assert [item.code for item in report.findings] == [
+        "missing-metadata",
+        "python-scan-limited",
+    ]
+
+
+def test_direct_url_dependency_does_not_pass_on_name_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "requirements.txt").write_text(
+        "example @ https://example.invalid/archive.whl\n"
+    )
+    (tmp_path / "main.py").touch()
+    monkeypatch.setattr(
+        python_checks, "installed_distributions", lambda: {"example": "1"}
+    )
+
+    report = diagnose(tmp_path)
+
+    assert [item.code for item in report.findings] == ["python-dependencies-unverified"]
+    assert "example.invalid" not in str(report.to_dict())
+
+
+@pytest.mark.parametrize(
+    "manifest", ['{"name":"first","name":"second"}', '{"number":NaN}']
+)
+def test_ambiguous_or_nonstandard_json_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, manifest: str
+) -> None:
+    (tmp_path / "package.json").write_text(manifest)
+    monkeypatch.setattr(node, "executable", lambda *_: Path("/trusted/node"))
+    monkeypatch.setattr(node, "probe", lambda *_: "v22.1.0")
+
+    report = diagnose(tmp_path)
+
+    assert [item.code for item in report.findings] == ["invalid-manifest"]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX executable symlinks")
+def test_trusted_runtime_lookup_preserves_executable_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    shim = trusted / "runtime-shim"
+    shim.touch()
+    shim.chmod(0o755)
+    command = trusted / "node"
+    command.symlink_to(shim)
+    monkeypatch.setenv("PATH", str(trusted))
+
+    assert executable("node", project) == command
+
+
+def test_distribution_inventory_uses_the_active_environment() -> None:
+    from importlib.metadata import version
+
+    assert python_checks.installed_distributions()["typer"] == version("typer")
+
+
+def test_unreadable_dotenv_is_unverified_instead_of_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".env.example").write_text("RD_REQUIRED=\n")
+    (tmp_path / ".env").mkdir()
+    monkeypatch.delenv("RD_REQUIRED", raising=False)
+
+    report = diagnose(tmp_path)
+
+    assert [item.code for item in report.findings if item.path == ".env"] == [
+        "file-read"
+    ]
+    assert not any(item.code == "missing-env" for item in report.findings)
+    assert not report.has_errors

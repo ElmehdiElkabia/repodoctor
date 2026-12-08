@@ -17,24 +17,46 @@ ENV_TEMPLATES = (".env.example", ".env.sample", ".env.template")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
-def _env_names(text: str) -> set[str]:
-    return {
-        binding.key
-        for binding in parse_stream(StringIO(text))
-        if binding.key and _ENV_NAME.fullmatch(binding.key)
-    }
+def _env_names(
+    project: Project, filename: str, *, require_assignment: bool
+) -> set[str] | None:
+    text = project.text(filename)
+    if text is None:
+        return None if project.has_entry(filename) else set()
+    names = set()
+    for binding in parse_stream(StringIO(text)):
+        if binding.error or (
+            binding.key is not None and not _ENV_NAME.fullmatch(binding.key)
+        ):
+            project.findings.append(
+                Finding(
+                    "warning",
+                    "invalid-env-entry",
+                    "Could not parse an environment variable declaration",
+                    filename,
+                    binding.original.line,
+                    "Check the variable name and quoting at the reported line.",
+                )
+            )
+        elif binding.key and (not require_assignment or binding.value is not None):
+            names.add(binding.key)
+    return names
 
 
 def check_env(project: Project) -> Iterator[Finding]:
     required: dict[str, str] = {}
     for filename in ENV_TEMPLATES:
-        for name in sorted(_env_names(project.text(filename) or "")):
+        for name in sorted(
+            _env_names(project, filename, require_assignment=False) or ()
+        ):
             required.setdefault(name, filename)
     if not required:
         return
-    available = _env_names(project.text(".env") or "") | os.environ.keys()
+    available = _env_names(project, ".env", require_assignment=True)
+    if available is None:
+        return
     for name, filename in required.items():
-        if name not in available:
+        if name not in available and name not in os.environ:
             yield Finding(
                 "error",
                 "missing-env",
@@ -46,12 +68,14 @@ def check_env(project: Project) -> Iterator[Finding]:
 
 def check_ports(project: Project) -> Iterator[Finding]:
     for port in project.ports:
+        bound = False
         for family, address in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET6, "::")):
             try:
                 with socket.socket(family, socket.SOCK_STREAM) as sock:
                     if family == socket.AF_INET6:
                         sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
                     sock.bind((address, port))
+                    bound = True
             except OSError as error:
                 if error.errno in (
                     errno.EAFNOSUPPORT,
@@ -76,6 +100,15 @@ def check_ports(project: Project) -> Iterator[Finding]:
                         recommendation="Check local permissions and port reservations.",
                     )
                 break
+        else:
+            if not bound:
+                yield Finding(
+                    "warning",
+                    "port-unavailable",
+                    f"Could not check TCP port {port}",
+                    ".",
+                    recommendation="Check whether the operating system provides an IPv4 or IPv6 TCP socket.",
+                )
 
 
 def check_docker(project: Project) -> Iterator[Finding]:

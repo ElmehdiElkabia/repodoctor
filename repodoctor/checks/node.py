@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterator
 
-from nodesemver import Range, satisfies  # type: ignore[import-untyped]
+from nodesemver import Range  # type: ignore[import-untyped]
 
 from ..models import Finding
 from ..project import Project
@@ -44,8 +44,7 @@ def check_runtime(project: Project) -> Iterator[Finding]:
                 or len(constraint) > 256
             ):
                 raise ValueError("Invalid range")
-            Range(constraint, loose=False)
-            compatible = satisfies(version, constraint, loose=False)
+            compatible = Range(constraint, loose=False).test(version)
         except (ValueError, TypeError):
             yield _invalid_range(filename)
             continue

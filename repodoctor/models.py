@@ -9,6 +9,11 @@ ProjectKind = Literal["python", "node"]
 CheckStatus = Literal["passed", "failed", "warning"]
 
 
+def _json_path(path: str) -> str:
+    # Unix filenames may contain bytes that cannot be represented as UTF-8.
+    return path.encode("utf-8", errors="backslashreplace").decode("utf-8")
+
+
 @dataclass(frozen=True)
 class Finding:
     severity: Severity
@@ -41,10 +46,13 @@ class Report:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "root": str(self.root),
+            "root": _json_path(str(self.root)),
             "projects": list(self.projects),
             "files_checked": self.files_checked,
-            "findings": [asdict(finding) for finding in self.findings],
+            "findings": [
+                {**asdict(finding), "path": _json_path(finding.path)}
+                for finding in self.findings
+            ],
             "checks": [
                 {**asdict(check), "finding_indexes": list(check.finding_indexes)}
                 for check in self.checks

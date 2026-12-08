@@ -24,22 +24,93 @@ export type Report = {
   checks: CheckResult[];
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isFinding(value: unknown): value is Finding {
+  return (
+    isRecord(value) &&
+    (value.severity === "error" || value.severity === "warning") &&
+    typeof value.code === "string" &&
+    typeof value.message === "string" &&
+    typeof value.path === "string" &&
+    (value.line === null || Number.isInteger(value.line)) &&
+    typeof value.recommendation === "string"
+  );
+}
+
+function isReport(value: unknown): value is Report {
+  if (!isRecord(value)) return false;
+  const { root, projects, files_checked, findings, checks } = value;
+  return (
+    typeof root === "string" &&
+    Array.isArray(projects) &&
+    projects.every((kind) => kind === "python" || kind === "node") &&
+    typeof files_checked === "number" &&
+    Number.isInteger(files_checked) &&
+    files_checked >= 0 &&
+    Array.isArray(findings) &&
+    findings.every(isFinding) &&
+    Array.isArray(checks) &&
+    checks.every(
+      (check: unknown) =>
+        isRecord(check) &&
+        typeof check.id === "string" &&
+        typeof check.title === "string" &&
+        (check.status === "passed" ||
+          check.status === "failed" ||
+          check.status === "warning") &&
+        Array.isArray(check.finding_indexes) &&
+        check.finding_indexes.every(
+          (index: unknown) =>
+            typeof index === "number" &&
+            Number.isInteger(index) &&
+            index >= 0 &&
+            index < findings.length,
+        ),
+    )
+  );
+}
+
 export async function scan(): Promise<Report> {
-  const response = await fetch("/api/scan", {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (response.status === 409)
-    throw new Error("A scan is already running. Try again shortly.");
-  if (!response.ok)
-    throw new Error(
-      "The local scan failed. Check that RepoDoctor is running and the repository is accessible.",
-    );
-  const report: Report = await response.json();
-  if (!Array.isArray(report.checks)) {
-    throw new Error("Update the local RepoDoctor CLI to use this dashboard.");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch("/api/scan", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (response.status === 409) {
+      throw new Error("A scan is already running. Try again shortly.");
+    }
+    if (!response.ok) {
+      throw new Error(
+        "The local scan failed. Check that RepoDoctor is running and the repository is accessible.",
+      );
+    }
+    const report: unknown = await response.json();
+    if (!isReport(report)) {
+      throw new Error(
+        "The local API returned an invalid or incompatible report.",
+      );
+    }
+    return report;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        "The dashboard stopped waiting for the scan. Try a smaller repository directory.",
+      );
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error("The local API did not return a JSON report.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return report;
 }
 
 export function downloadReport(report: Report) {

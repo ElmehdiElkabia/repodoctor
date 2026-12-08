@@ -49,7 +49,7 @@ def diagnose(path: str | Path = ".") -> Report:
 
     if "python" in project.kinds:
         run("python-runtime", "Python runtime", python_checks.check_runtime)
-        if "dependencies" in project.python or project.has_file("requirements.txt"):
+        if "dependencies" in project.python or project.has_entry("requirements.txt"):
             run(
                 "python-dependencies",
                 "Python dependencies",
@@ -61,7 +61,7 @@ def diagnose(path: str | Path = ".") -> Report:
             section in project.node for section in ("dependencies", "devDependencies")
         ):
             run("node-dependencies", "Node.js dependencies", node.check_dependencies)
-    if any(project.has_file(name) for name in environments.ENV_TEMPLATES):
+    if any(project.has_entry(name) for name in environments.ENV_TEMPLATES):
         run("environment", "Environment variables", environments.check_env)
     if project.ports:
         run("ports", "Local TCP ports", environments.check_ports)
@@ -71,7 +71,7 @@ def diagnose(path: str | Path = ".") -> Report:
     start = len(findings)
     files_checked = python_checks.check_source(project.root, findings)
     if not project.kinds or "python" in project.kinds:
-        if files_checked == 0:
+        if files_checked == 0 and len(findings) == start:
             findings.append(
                 Finding(
                     "warning",
@@ -81,7 +81,7 @@ def diagnose(path: str | Path = ".") -> Report:
                     recommendation="Confirm that the Python sources are present in the checkout.",
                 )
             )
-        elif "python" not in project.kinds:
+        elif files_checked > 0 and "python" not in project.kinds:
             project.kinds.append("python")
     if files_checked or len(findings) > start:
         record("python-source", "Python source", start)
