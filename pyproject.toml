@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repodoctor"
+version = "0.1.0"
+description = "Check the health of a Python repository"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[project.scripts]
+repodoctor = "repodoctor.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["repodoctor"]
