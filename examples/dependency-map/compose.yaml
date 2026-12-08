@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    depends_on:
+      - db
+      - cache
+    ports:
+      - "127.0.0.1:18080:8000"
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set a password to start PostgreSQL}"
+    expose:
+      - "5432"
+  cache:
+    image: redis:7-alpine
+    expose:
+      - "6379"

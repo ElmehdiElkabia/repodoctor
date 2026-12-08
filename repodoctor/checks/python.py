@@ -110,7 +110,9 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
         except (InvalidRequirement, UndefinedComparison, UndefinedEnvironmentName):
             skipped_files.add(filename)
             continue
-        current = installed.get(canonicalize_name(requirement.name))
+        name = canonicalize_name(requirement.name)
+        project.python_dependencies.setdefault(name, filename)
+        current = installed.get(name)
         if current is None:
             yield Finding(
                 "error",

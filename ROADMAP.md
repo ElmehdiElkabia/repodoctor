@@ -8,6 +8,11 @@
 - [x] Serve an interactive dashboard and API on localhost.
 - [x] Verify the Python and dashboard builds in CI.
 
+## Diagnostics
+
+- [x] Feature 01 — Interactive Dependency Map with configuration discovery,
+  verified and inferred relationships, health states, and diagnostic evidence.
+
 ## Planned
 
 - Detect workspace packages and report findings by package in a single scan.

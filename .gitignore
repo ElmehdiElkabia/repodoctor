@@ -17,3 +17,5 @@ out/
 .mypy_cache/
 .ruff_cache/
 next-env.d.ts
+test-results/
+playwright-report/

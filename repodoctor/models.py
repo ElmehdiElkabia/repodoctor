@@ -1,8 +1,10 @@
 """Shared report types for the engine, CLI, and API."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
+
+from .graph_models import DependencyMap
 
 Severity = Literal["error", "warning"]
 ProjectKind = Literal["python", "node"]
@@ -39,6 +41,7 @@ class Report:
     findings: tuple[Finding, ...]
     projects: tuple[ProjectKind, ...] = ()
     checks: tuple[CheckResult, ...] = ()
+    dependency_map: DependencyMap = field(default_factory=DependencyMap)
 
     @property
     def has_errors(self) -> bool:
@@ -47,6 +50,7 @@ class Report:
     def to_dict(self) -> dict[str, Any]:
         return {
             "root": _json_path(str(self.root)),
+            "dependency_map": self.dependency_map.to_dict(),
             "projects": list(self.projects),
             "files_checked": self.files_checked,
             "findings": [

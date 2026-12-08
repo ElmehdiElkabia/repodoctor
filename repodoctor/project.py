@@ -10,6 +10,13 @@ from typing import Any
 
 from .models import Finding, ProjectKind
 
+COMPOSE_FILES = (
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+)
+
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
@@ -43,6 +50,8 @@ class Project:
     node: dict[str, Any] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
     ports: tuple[int, ...] = ()
+    config_path: str = "pyproject.toml"
+    python_dependencies: dict[str, str] = field(default_factory=dict)
     docker: bool = False
 
     def has_file(self, name: str) -> bool:
@@ -151,6 +160,7 @@ def load_project(root: Path) -> Project:
     config_path = (
         "repodoctor.toml" if project.has_file("repodoctor.toml") else "pyproject.toml"
     )
+    project.config_path = config_path
     config = (
         _load_manifest(project, config_path)
         if config_path == "repodoctor.toml"
@@ -198,15 +208,6 @@ def load_project(root: Path) -> Project:
     project.docker = (
         docker
         if isinstance(docker, bool)
-        else any(
-            project.has_file(name)
-            for name in (
-                "Dockerfile",
-                "compose.yaml",
-                "compose.yml",
-                "docker-compose.yml",
-                "docker-compose.yaml",
-            )
-        )
+        else any(project.has_file(name) for name in ("Dockerfile", *COMPOSE_FILES))
     )
     return project

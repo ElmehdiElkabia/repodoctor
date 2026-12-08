@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .checks import environments, node
 from .checks import python as python_checks
+from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
 from .project import Project, load_project, validate_root
 
@@ -63,8 +64,14 @@ def diagnose(path: str | Path = ".") -> Report:
             run("node-dependencies", "Node.js dependencies", node.check_dependencies)
     if any(project.has_entry(name) for name in environments.ENV_TEMPLATES):
         run("environment", "Environment variables", environments.check_env)
+    port_findings: dict[int, tuple[int, ...]] = {}
     if project.ports:
-        run("ports", "Local TCP ports", environments.check_ports)
+        start = len(findings)
+        for port in project.ports:
+            first = len(findings)
+            findings.extend(environments.check_port(port))
+            port_findings[port] = tuple(range(first, len(findings)))
+        record("ports", "Local TCP ports", start)
     if project.docker:
         run("docker", "Docker availability", environments.check_docker)
 
@@ -85,10 +92,15 @@ def diagnose(path: str | Path = ".") -> Report:
             project.kinds.append("python")
     if files_checked or len(findings) > start:
         record("python-source", "Python source", start)
+    start = len(findings)
+    dependency_map = discover(project, checks, port_findings)
+    if len(findings) > start:
+        record("dependency-map", "Dependency map", start)
     return Report(
         project.root,
         files_checked,
         tuple(findings),
         tuple(project.kinds),
         tuple(checks),
+        dependency_map,
     )

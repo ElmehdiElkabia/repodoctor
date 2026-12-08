@@ -41,6 +41,8 @@ npm --prefix apps/dashboard ci --ignore-scripts
 npm --prefix apps/dashboard run lint
 npm --prefix apps/dashboard run typecheck
 npm --prefix apps/dashboard run build
+npm --prefix apps/dashboard exec -- playwright install chromium
+REPODOCTOR_PYTHON="$PWD/.venv/bin/python" npm --prefix apps/dashboard run test:e2e
 ```
 
 The [demo projects](examples/README.md) are useful starting points for testing

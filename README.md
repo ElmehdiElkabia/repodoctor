@@ -93,6 +93,24 @@ To use the API without building the frontend, start
 `POST /api/scan` to the same loopback address. The CLI and API share one report
 shape. The `checks` array gives each check’s status and indexes into `findings`.
 
+## Interactive dependency map
+
+Run `repodoctor dashboard examples/dependency-map`, open the local dashboard,
+choose **Run scan**, then select **Dependency map**. Select a node or use the
+component list to inspect related diagnostics and configuration evidence. Search
+by name, technology, or source, and filter by type, health, or relationship
+confidence. Use the canvas controls to zoom and fit the map.
+
+A **verified** relationship has an explicit declaration in the scanned files.
+An **inferred** relationship comes from a recognized client dependency and is
+shown with a dashed line. Port and Docker health come from their existing
+diagnostics. Framework health reflects the associated language checks.
+Services and ports without an applicable check appear as **Unknown**.
+
+The map is also included in CLI JSON and `POST /api/scan` as `dependency_map`.
+See the [demo and discovery scope](examples/README.md#dependency-map) for
+supported inputs and limitations.
+
 ## Architecture
 
 ```mermaid

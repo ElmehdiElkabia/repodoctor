@@ -14,6 +14,7 @@ dependencies = [
     "node-semver>=0.9.0,<1",
     "packaging>=24,<27",
     "python-dotenv>=1,<2",
+    "PyYAML>=6.0.2,<7",
     "rich>=13,<16",
     "typer>=0.16,<1",
 ]
@@ -24,7 +25,7 @@ dashboard = [
     "starlette>=1.6,<2",
     "uvicorn>=0.34,<1",
 ]
-dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1"]
+dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1", "types-PyYAML>=6.0.12,<7"]
 
 [project.urls]
 Homepage = "https://github.com/ElmehdiElkabia/repodoctor"

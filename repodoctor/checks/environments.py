@@ -66,49 +66,48 @@ def check_env(project: Project) -> Iterator[Finding]:
             )
 
 
-def check_ports(project: Project) -> Iterator[Finding]:
-    for port in project.ports:
-        bound = False
-        for family, address in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET6, "::")):
-            try:
-                with socket.socket(family, socket.SOCK_STREAM) as sock:
-                    if family == socket.AF_INET6:
-                        sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-                    sock.bind((address, port))
-                    bound = True
-            except OSError as error:
-                if error.errno in (
-                    errno.EAFNOSUPPORT,
-                    errno.EADDRNOTAVAIL,
-                    errno.EPROTONOSUPPORT,
-                ):
-                    continue
-                if error.errno == errno.EADDRINUSE:
-                    yield Finding(
-                        "error",
-                        "port-occupied",
-                        f"TCP port {port} is occupied",
-                        ".",
-                        recommendation=f"Free port {port} or configure the application to use another port.",
-                    )
-                else:
-                    yield Finding(
-                        "warning",
-                        "port-unavailable",
-                        f"Could not check TCP port {port}",
-                        ".",
-                        recommendation="Check local permissions and port reservations.",
-                    )
-                break
-        else:
-            if not bound:
+def check_port(port: int) -> Iterator[Finding]:
+    bound = False
+    for family, address in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET6, "::")):
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as sock:
+                if family == socket.AF_INET6:
+                    sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                sock.bind((address, port))
+                bound = True
+        except OSError as error:
+            if error.errno in (
+                errno.EAFNOSUPPORT,
+                errno.EADDRNOTAVAIL,
+                errno.EPROTONOSUPPORT,
+            ):
+                continue
+            if error.errno == errno.EADDRINUSE:
+                yield Finding(
+                    "error",
+                    "port-occupied",
+                    f"TCP port {port} is occupied",
+                    ".",
+                    recommendation=f"Free port {port} or configure the application to use another port.",
+                )
+            else:
                 yield Finding(
                     "warning",
                     "port-unavailable",
                     f"Could not check TCP port {port}",
                     ".",
-                    recommendation="Check whether the operating system provides an IPv4 or IPv6 TCP socket.",
+                    recommendation="Check local permissions and port reservations.",
                 )
+            break
+    else:
+        if not bound:
+            yield Finding(
+                "warning",
+                "port-unavailable",
+                f"Could not check TCP port {port}",
+                ".",
+                recommendation="Check whether the operating system provides an IPv4 or IPv6 TCP socket.",
+            )
 
 
 def check_docker(project: Project) -> Iterator[Finding]:

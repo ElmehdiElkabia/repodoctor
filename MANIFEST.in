@@ -7,3 +7,9 @@ include examples/python-onboarding/pyproject.toml
 include examples/node-onboarding/.env.example
 include examples/node-onboarding/package.json
 include examples/node-onboarding/repodoctor.toml
+include examples/dependency-map/package.json
+include examples/dependency-map/pyproject.toml
+include examples/dependency-map/compose.yaml
+include examples/dependency-map/Dockerfile
+include examples/dependency-map/app.py
+include examples/dependency-map/repodoctor.toml

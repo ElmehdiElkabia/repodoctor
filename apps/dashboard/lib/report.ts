@@ -1,3 +1,5 @@
+import { isDependencyMap, type DependencyMap } from "./dependency-map";
+
 export type CheckStatus = "passed" | "failed" | "warning";
 
 export type Finding = {
@@ -22,6 +24,7 @@ export type Report = {
   files_checked: number;
   findings: Finding[];
   checks: CheckResult[];
+  dependency_map?: DependencyMap;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,6 +55,8 @@ function isReport(value: unknown): value is Report {
     files_checked >= 0 &&
     Array.isArray(findings) &&
     findings.every(isFinding) &&
+    (value.dependency_map === undefined ||
+      isDependencyMap(value.dependency_map, findings.length)) &&
     Array.isArray(checks) &&
     checks.every(
       (check: unknown) =>
