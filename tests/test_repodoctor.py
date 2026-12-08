@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from rich.text import Text
+
 from repodoctor import diagnose
 
 
@@ -69,7 +71,9 @@ class RepoDoctorTests(unittest.TestCase):
         (self.root / "main.py").write_text("answer = 42\n")
         result = self.run_cli(str(self.root))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Checked 1 Python file(s), 0 error(s)", result.stdout)
+        self.assertIn(
+            "Checked 1 Python file(s), 0 error(s)", Text.from_ansi(result.stdout).plain
+        )
 
     def test_cli_json_diagnostics(self) -> None:
         (self.root / "broken.py").write_text("def\n")

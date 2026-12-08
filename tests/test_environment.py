@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 
 from repodoctor import diagnose
 from repodoctor.checks import environments, node
@@ -157,9 +158,10 @@ def test_explain_shows_recommendations(
         env={**os.environ, "COLUMNS": "150"},
     )
     assert result.returncode == 1
-    assert "Recommended action" in result.stdout
-    assert "Set RD_REQUIRED" in result.stdout
-    assert "private-example" not in result.stdout + result.stderr
+    output = Text.from_ansi(result.stdout).plain
+    assert "Recommended action" in output
+    assert "Set RD_REQUIRED" in output
+    assert "private-example" not in output + Text.from_ansi(result.stderr).plain
 
 
 def test_cli_invalid_option_has_no_traceback() -> None:
@@ -168,10 +170,12 @@ def test_cli_invalid_option_has_no_traceback() -> None:
         capture_output=True,
         text=True,
         check=False,
+        env={**os.environ, "FORCE_COLOR": "1"},
     )
+    error = Text.from_ansi(result.stderr).plain
     assert result.returncode == 2
-    assert "--unknown-option" in result.stderr
-    assert "Traceback" not in result.stderr
+    assert "--unknown-option" in error
+    assert "Traceback" not in error
 
 
 def test_unverifiable_python_requirements_do_not_abort_scan(tmp_path: Path) -> None:
