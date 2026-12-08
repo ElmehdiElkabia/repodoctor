@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--primary);
+  --color-danger: #fda4af;
+  --color-caution: #fcd38d;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --background: #0b1014;
+  --foreground: #edf4f3;
+  --card: #10191e;
+  --muted: #1b272d;
+  --muted-foreground: #9bafb7;
+  --primary: #79e5bc;
+  --primary-foreground: #092619;
+  --border: #283940;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 42rem 26rem at 50% -12rem, #1c413c 0%, transparent 95%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}

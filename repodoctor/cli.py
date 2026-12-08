@@ -1,57 +1,170 @@
-"""Command-line interface for RepoDoctor."""
+"""RepoDoctor's Typer commands and Rich terminal reports."""
 
-from __future__ import annotations
-
-import argparse
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict
 from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
 
 from .diagnostics import diagnose
+from .models import Report
+from .project import validate_root
+
+app = typer.Typer(
+    no_args_is_help=True, add_completion=False, pretty_exceptions_show_locals=False
+)
+ProjectPath = Annotated[Path, typer.Argument(help="Path to the repository directory")]
+
+
+def _scan(path: Path, *, as_json: bool, explain: bool = False) -> None:
+    try:
+        report = diagnose(path)
+    except (OSError, RuntimeError) as error:
+        if as_json:
+            typer.echo(json.dumps({"error": str(error)}), err=True)
+        else:
+            Console(stderr=True).print(
+                Text(f"repodoctor: {_display_path(str(error))}", style="red")
+            )
+        raise typer.Exit(2) from None
+    if as_json:
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        _render(report, explain)
+    if report.has_errors:
+        raise typer.Exit(1)
+
+
+def _display_path(path: str) -> str:
+    return "".join(char if char.isprintable() else "?" for char in path)
+
+
+def _render(report: Report, explain: bool) -> None:
+    console = Console()
+    projects = ", ".join(
+        {"python": "Python", "node": "Node.js"}[kind] for kind in report.projects
+    )
+    console.print(
+        Panel(
+            Text(
+                f"{_display_path(str(report.root))}\n{projects or 'No project detected'}"
+            ),
+            title="RepoDoctor",
+        )
+    )
+    if report.findings:
+        table = Table(show_header=True, expand=True)
+        table.add_column("Severity", no_wrap=True)
+        table.add_column("Finding")
+        table.add_column("Location")
+        if explain:
+            table.add_column("Recommended action")
+        for finding in report.findings:
+            location = (
+                f"{finding.path}:{finding.line}"
+                if finding.line is not None
+                else finding.path
+            )
+            row = [
+                Text(
+                    finding.severity.upper(),
+                    style="red" if finding.severity == "error" else "yellow",
+                ),
+                Text(f"{finding.message}\n{finding.code}"),
+                Text(_display_path(location)),
+            ]
+            if explain:
+                row.append(Text(finding.recommendation))
+            table.add_row(*row)
+        console.print(table)
+    errors = sum(finding.severity == "error" for finding in report.findings)
+    warnings = len(report.findings) - errors
+    console.print(
+        f"Checked {report.files_checked} Python file(s), {errors} error(s), {warnings} warning(s)."
+    )
+    if report.findings and not explain:
+        console.print(
+            "Run repodoctor explain with the same path to see recommended actions."
+        )
+
+
+@app.command()
+def scan(
+    path: ProjectPath = Path("."),
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Scan a repository and report any issues."""
+    _scan(path, as_json=json_output)
+
+
+@app.command()
+def explain(path: ProjectPath = Path(".")) -> None:
+    """Scan a repository and show how to address each issue."""
+    _scan(path, as_json=False, explain=True)
+
+
+@app.command()
+def dashboard(
+    path: ProjectPath = Path("."),
+    port: Annotated[
+        int, typer.Option(min=1024, max=65535, help="Local HTTP port")
+    ] = 8765,
+    assets: Annotated[
+        Path | None, typer.Option(help="Directory containing the exported dashboard")
+    ] = None,
+    api_only: Annotated[
+        bool, typer.Option(help="Serve only the local HTTP API")
+    ] = False,
+) -> None:
+    """Serve the dashboard and API on 127.0.0.1."""
+    try:
+        import uvicorn
+
+        from .api import create_app
+    except ImportError:
+        typer.echo(
+            "Install the dashboard extra with pip install 'repodoctor[dashboard]'.",
+            err=True,
+        )
+        raise typer.Exit(2) from None
+
+    try:
+        root = validate_root(path)
+        if not api_only:
+            if assets is None:
+                assets = (
+                    Path(__file__).resolve().parents[1] / "apps" / "dashboard" / "out"
+                )
+            assets = validate_root(assets)
+            if not (assets / "index.html").is_file():
+                raise FileNotFoundError("Dashboard export is missing index.html")
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"Could not start dashboard: {_display_path(str(error))}", err=True)
+        if not api_only:
+            typer.echo(
+                "Build apps/dashboard with npm run build or use --api-only.", err=True
+            )
+        raise typer.Exit(2) from None
+
+    server = create_app(root, None if api_only else assets)
+    uvicorn.run(server, host="127.0.0.1", port=port, proxy_headers=False)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="repodoctor", description="Check a Python repository for common problems."
-    )
-    parser.add_argument(
-        "path", nargs="?", default=".", type=Path, help="repository directory"
-    )
-    parser.add_argument("--json", action="store_true", help="output a JSON report")
-    args = parser.parse_args(argv)
-
+    args = list(sys.argv[1:] if argv is None else argv)
+    # Support the original "repodoctor [PATH] [--json]" invocation.
+    if not args or args[0] not in {"scan", "explain", "dashboard", "--help", "-h"}:
+        args.insert(0, "scan")
+    if args == ["-h"]:
+        args = ["--help"]
     try:
-        report = diagnose(args.path)
-    except (OSError, RuntimeError) as error:
-        if args.json:
-            print(json.dumps({"error": str(error)}), file=sys.stderr)
-        else:
-            print(f"repodoctor: {error}", file=sys.stderr)
-        return 2
-
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "root": str(report.root),
-                    "files_checked": report.files_checked,
-                    "findings": [asdict(finding) for finding in report.findings],
-                },
-                indent=2,
-            )
-        )
-    else:
-        for finding in report.findings:
-            location = finding.path
-            if finding.line is not None:
-                location = f"{location}:{finding.line}"
-            print(f"{location}: {finding.severity} [{finding.code}] {finding.message}")
-        errors = sum(finding.severity == "error" for finding in report.findings)
-        warnings = len(report.findings) - errors
-        print(
-            f"Checked {report.files_checked} Python file(s), {errors} error(s), {warnings} warning(s)."
-        )
-
-    return int(report.has_errors)
+        app(args=args, prog_name="repodoctor")
+    except SystemExit as error:
+        return error.code if isinstance(error.code, int) else 1
+    return 0

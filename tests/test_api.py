@@ -1,0 +1,67 @@
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+
+from repodoctor.api import create_app
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_api_report_and_dashboard_assets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.delenv("RD_NEEDED", raising=False)
+    (project / "pyproject.toml").write_text('[project]\nname = "sample"\n')
+    (project / ".env.example").write_text("RD_NEEDED=private-example\n")
+    (project / "broken.py").write_text("return 42\n")
+    assets = tmp_path / "dashboard"
+    assets.mkdir()
+    (assets / "index.html").write_text("<h1>RepoDoctor</h1>")
+
+    transport = httpx.ASGITransport(app=create_app(project, assets))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://127.0.0.1:8765"
+    ) as client:
+        assert (await client.get("/")).text == "<h1>RepoDoctor</h1>"
+        response = await client.post(
+            "/api/scan", headers={"Origin": "http://127.0.0.1:8765"}
+        )
+        assert (await client.get("/broken.py")).status_code == 404
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    report = response.json()
+    assert report["root"] == str(project.resolve())
+    assert report["projects"] == ["python"]
+    assert {finding["code"] for finding in report["findings"]} == {
+        "missing-env",
+        "python-syntax",
+    }
+    assert "private-example" not in json.dumps(report)
+
+
+@pytest.mark.anyio
+async def test_api_rejects_cross_origin_and_path_selection(tmp_path: Path) -> None:
+    transport = httpx.ASGITransport(app=create_app(tmp_path))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://untrusted.example"
+    ) as client:
+        assert (await client.post("/api/scan")).status_code == 400
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost:8765"
+    ) as client:
+        assert (
+            await client.post("/api/scan", headers={"Origin": "http://other.example"})
+        ).status_code == 403
+        assert (await client.post("/api/scan?path=../elsewhere")).status_code == 400
+        assert (await client.post("/api/scan", json={"path": "/"})).status_code == 400
+        assert (await client.get("/api/scan")).status_code == 405
+        assert (await client.post("/api/scan")).status_code == 200

@@ -1,0 +1,48 @@
+# Architecture
+
+```text
+repodoctor/
+  checks/       Python, Node.js, environment, port, and Docker probes
+  project.py    Repository metadata and diagnostic configuration
+  models.py     Typed findings and reports shared by CLI and API
+  diagnostics.py
+  cli.py
+  api.py
+apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
+tests/          Engine, CLI, and API tests
+.github/        Continuous integration
+```
+
+The engine loads one directory's manifests, invokes relevant checks, and
+returns a typed report. Each finding has a stable code, severity, location,
+and recommended action. Typer and Rich render the report at the terminal.
+FastAPI returns the same data for the dashboard. Consumers can key on the
+finding code when displaying or grouping results.
+
+The dashboard is a Next.js static export served by FastAPI. The browser uses
+the same origin for assets and API requests. Node.js is needed to build the
+dashboard, and the Python process serves the finished assets. The CLI is
+available with a smaller base install and the API dependencies are optional.
+[Next.js static export documentation](https://nextjs.org/docs/app/guides/static-exports)
+
+## Local trust boundaries
+
+- Projects are read as data. The engine skips symlinked source files and
+  directories, reads bounded regular files, and ignores common generated
+  directories. It compiles Python source in memory without executing it.
+- Runtime and Docker probes use fixed arguments, a three-second timeout, an
+  isolated working directory, and an environment allowlist. The executable
+  lookup trusts the operator's absolute PATH entries outside the selected
+  repository. Docker uses the default local endpoint. Report messages omit
+  raw manifest parse failures and command output.
+- Environment diagnostics use names from template files and look for matching
+  names in the current environment or `.env`. They discard the file values
+  and report missing names only. Repair steps describe actions for the
+  operator to take.
+- The API binds to IPv4 loopback, accepts local Host headers, rejects
+  cross-origin browser scans, and runs one scan at a time for the startup
+  directory. API clients cannot choose arbitrary paths or submit scan
+  settings. Use dashboard assets from a trusted RepoDoctor build.
+- Reports include local paths, dependency names, and environment variable
+  names. Results live in process memory or in report exports the operator
+  chooses to write. The tool has no database, telemetry, or cloud API.

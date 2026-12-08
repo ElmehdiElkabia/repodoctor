@@ -73,7 +73,7 @@ class RepoDoctorTests(unittest.TestCase):
 
     def test_cli_json_diagnostics(self) -> None:
         (self.root / "broken.py").write_text("def\n")
-        result = self.run_cli("--json", str(self.root))
+        result = self.run_cli("scan", str(self.root), "--json")
         self.assertEqual(result.returncode, 1, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["root"], str(self.root.resolve()))

@@ -1,32 +1,106 @@
 # RepoDoctor
 
-RepoDoctor checks a Python repository for source syntax errors and malformed
-`pyproject.toml` files. It reports unreadable files and directories, and warns
-when it finds no Python sources or project metadata.
+RepoDoctor diagnoses local setup problems in Python and Node.js repositories.
+Run it after cloning a project to see which runtime, dependencies, environment
+variables, ports, or Docker services need attention.
 
-## Usage
+## Quick start
 
-Use Python 3.11 or newer. Run from this checkout, or install the package to use
-the `repodoctor` command from anywhere.
+Use Python 3.11 or newer. Install from a RepoDoctor checkout, then scan the
+directory containing the target project's manifests.
 
 ```sh
-python3 -m repodoctor /path/to/project
-python3 -m pip install .
-repodoctor --json /path/to/project
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+repodoctor scan /path/to/project
+repodoctor explain /path/to/project
+repodoctor scan /path/to/project --json > report.json
 ```
 
-The path defaults to the current directory. The scan skips hidden directories,
-`__pycache__`, `build`, `dist`, `node_modules`, and `venv`. It skips symlinked
-source files and does not follow symlinked subdirectories. Syntax is checked
-against the Python interpreter running RepoDoctor, without importing or
-executing project code. The metadata check parses TOML and verifies that
-`build-system`, `project`, and `tool` are tables when present.
+On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in
+PowerShell. `python -m repodoctor` also runs the CLI. With no path, RepoDoctor
+scans the current directory.
 
-Exit codes are `0` for a report without errors, `1` for diagnostic errors, and
-`2` for invalid arguments or an inaccessible target directory.
+| Check | Inputs and behavior |
+| --- | --- |
+| Python runtime | Compares the active interpreter with `project.requires-python` and numeric `.python-version` pins. |
+| Node.js runtime | Compares `node --version` with npm ranges in `package.json` engines, `.nvmrc`, and `.node-version`. Version manager aliases require a manual check. |
+| Dependencies | Checks required Python distributions and their versions in the active environment. Checks direct npm dependencies and dev dependencies in the selected project's `node_modules`. |
+| Environment | Compares variable names from `.env.example`, `.env.sample`, and `.env.template` against the shell environment and the project's `.env`. |
+| Ports | Checks whether configured TCP ports can be bound locally. |
+| Docker | Checks the Docker CLI and the default local daemon for projects with a Dockerfile, Compose file, or an explicit Docker setting. |
+| Python source | Checks Python syntax with the active interpreter and reports malformed project manifests. |
+
+The CLI exits with `0` for a report without errors, `1` when findings include
+errors, and `2` for invalid usage or an inaccessible target.
+
+### Configure ports and Docker
+
+Add this to the target project's `pyproject.toml`:
+
+```toml
+[tool.repodoctor]
+ports = [3000, 8000]
+docker = true
+```
+
+For a standalone `repodoctor.toml`, put the same settings at the top level.
+If both files define settings, RepoDoctor uses `repodoctor.toml`. Set
+`docker = false` to skip the Docker probe when containers are optional.
+
+## Local dashboard
+
+Build the dashboard once from the RepoDoctor checkout using Node.js 22.13+ or 24+. The Python command then serves the exported dashboard and local API.
+
+```sh
+python -m pip install -e '.[dashboard]'
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run build
+repodoctor dashboard /path/to/project
+```
+
+Open <http://127.0.0.1:8765>. The dashboard shows findings and suggested
+actions, supports severity filters and rescans, and exports the current
+report as JSON. Use `--port` to choose a different listener or `--assets` to
+serve an export from a different build directory.
+
+To run just the API, without a Node.js build:
+
+```sh
+repodoctor dashboard /path/to/project --api-only
+curl -X POST http://127.0.0.1:8765/api/scan
+```
+
+The endpoint scans the directory chosen at startup and accepts an empty
+request. It returns the same report shape as the CLI.
 
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests -v
+python -m pip install -e '.[dev,dashboard]'
+python -m pytest
+ruff check .
+ruff format --check repodoctor tests
+mypy --strict repodoctor tests
+
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run lint
+npm --prefix apps/dashboard run typecheck
+npm --prefix apps/dashboard run build
 ```
+
+The occupied-port integration test uses a loopback socket. GitHub Actions
+checks Python 3.11 and 3.14 and builds the dashboard on Node.js 22.
+
+## Scope
+
+Scan each workspace root with its own manifest. The MVP checks direct
+dependencies. Yarn Plug'n'Play installs, transitive graphs, Python optional
+extras, and pip-specific options or requirement includes require manual
+verification. Docker probes the default local socket or named pipe, and TCP
+port findings reflect the state at scan time.
+
+See the [architecture notes](docs/architecture.md) for the scan boundary and
+module layout, the [roadmap](ROADMAP.md) for planned improvements, and the
+[MIT license](LICENSE) for usage terms.
