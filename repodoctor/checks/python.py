@@ -67,9 +67,11 @@ def installed_distributions() -> dict[str, str]:
     active_paths = dict.fromkeys(paths)
     installed: dict[str, str] = {}
     for dist in distributions(path=list(active_paths)):
-        name = dist.metadata.get("Name")
-        if name and dist.version:
-            installed.setdefault(canonicalize_name(name), dist.version)
+        metadata = dist.metadata
+        names = metadata.get_all("Name")
+        versions = metadata.get_all("Version")
+        if names and versions:
+            installed.setdefault(canonicalize_name(names[0]), versions[0])
     return installed
 
 
