@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a new diagnostic or a change to the contributor or user workflow
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Problem and current workflow
+      description: Describe the setup problem and how you handle it today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the result RepoDoctor should report or show.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or example
+      description: Share any workarounds or a minimal sample with synthetic data.

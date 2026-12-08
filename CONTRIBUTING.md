@@ -1,0 +1,55 @@
+# Contributing to RepoDoctor
+
+Small fixes, reproducible diagnostic cases, and documentation improvements
+are welcome. Check the [roadmap](ROADMAP.md) and existing issues before
+starting a larger change. Use the [security policy](SECURITY.md) for
+vulnerability reports.
+
+## Set up the checkout
+
+Fork and clone the repository, then create a branch from `main`. Use Python
+3.11 or newer.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev,dashboard]'
+```
+
+On Windows PowerShell, use `py -3 -m venv .venv` and
+`.venv\Scripts\Activate.ps1`.
+
+## Make and verify a change
+
+Keep new diagnostic checks in `repodoctor/checks/`. Treat repository contents
+as data, preserve stable finding codes, and use synthetic fixtures. When
+changing the report shape, update the CLI, API, and dashboard expectations.
+The [architecture notes](docs/architecture.md) explain those boundaries.
+
+```sh
+python -m pytest
+ruff check .
+ruff format --check repodoctor tests examples
+mypy --strict repodoctor tests
+```
+
+The port tests bind a loopback socket. For dashboard changes, use Node.js
+22.13+ in the 22.x line or Node.js 24+ and run the frontend checks.
+
+```sh
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run lint
+npm --prefix apps/dashboard run typecheck
+npm --prefix apps/dashboard run build
+```
+
+The [demo projects](examples/README.md) are useful starting points for testing
+the installed CLI and dashboard by hand.
+
+## Open a pull request
+
+Keep changes focused and use Conventional Commits, such as
+`fix: report invalid manifest fields`. Explain the user-visible behavior
+and include the checks you actually ran. If a diagnostic was incorrect,
+include the smallest redacted or synthetic example that illustrates it.
+Review the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.

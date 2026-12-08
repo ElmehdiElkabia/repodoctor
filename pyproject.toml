@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repodoctor"
-version = "0.2.0"
-description = "Check the health of a Python repository"
+version = "0.1.0"
+description = "Diagnose local development environments for Python and Node.js projects"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -25,6 +25,11 @@ dashboard = [
     "uvicorn>=0.34,<1",
 ]
 dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1"]
+
+[project.urls]
+Homepage = "https://github.com/ElmehdiElkabia/repodoctor"
+Documentation = "https://github.com/ElmehdiElkabia/repodoctor#readme"
+Issues = "https://github.com/ElmehdiElkabia/repodoctor/issues"
 
 [project.scripts]
 repodoctor = "repodoctor.cli:main"

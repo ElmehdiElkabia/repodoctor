@@ -1,43 +1,66 @@
 # RepoDoctor
 
-RepoDoctor diagnoses local setup problems in Python and Node.js repositories.
-Run it after cloning a project to see which runtime, dependencies, environment
-variables, ports, or Docker services need attention.
+[![CI](https://github.com/ElmehdiElkabia/repodoctor/actions/workflows/ci.yml/badge.svg)](https://github.com/ElmehdiElkabia/repodoctor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Find out why a freshly cloned Python or Node.js project won’t run.** RepoDoctor
+checks the active development environment and suggests a next step for each
+finding. Run it in the terminal, export JSON for automation, or inspect the
+same report in a local dashboard.
+
+## Install
+
+Use Python 3.11 or newer. Install the CLI into a virtual environment from this
+repository.
+
+```sh
+git clone https://github.com/ElmehdiElkabia/repodoctor.git
+cd repodoctor
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+```
+
+On Windows PowerShell, create the environment with `py -3 -m venv .venv` and
+activate it with `.venv\Scripts\Activate.ps1`, then run the same pip command.
+`python -m repodoctor` also runs the CLI.
 
 ## Quick start
 
-Use Python 3.11 or newer. Install from a RepoDoctor checkout, then scan the
-directory containing the target project's manifests.
+From the RepoDoctor checkout, try the intentionally broken Python demo. It
+expects an older Python, declares a dependency absent from the fresh
+environment, and asks for a variable that the demo leaves unset.
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-repodoctor scan /path/to/project
-repodoctor explain /path/to/project
-repodoctor scan /path/to/project --json > report.json
+repodoctor explain examples/python-onboarding
+repodoctor scan examples/python-onboarding --json > report.json
 ```
 
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in
-PowerShell. `python -m repodoctor` also runs the CLI. With no path, RepoDoctor
-scans the current directory.
+When the demo reports any error, the CLI exits with status `1`. Scan your own
+project by passing its directory, or use `repodoctor scan .` from that project’s
+root. The Python dependency check uses the interpreter that runs RepoDoctor,
+so install or run it inside the environment you want to inspect.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | No error findings. Warnings can still be present. |
+| `1` | The report contains at least one error. |
+| `2` | Invalid usage or the target directory is inaccessible. |
+
+The [demo projects](examples/README.md) include a Node.js runtime mismatch and a
+recipe for producing an occupied port without installing the demo dependencies.
+
+## What it checks
 
 | Check | Inputs and behavior |
 | --- | --- |
-| Python runtime | Compares the active interpreter with `project.requires-python` and numeric `.python-version` pins. |
-| Node.js runtime | Compares `node --version` with npm ranges in `package.json` engines, `.nvmrc`, and `.node-version`. Version manager aliases require a manual check. |
-| Dependencies | Checks required Python distributions and their versions in the active environment. Checks direct npm dependencies and dev dependencies in the selected project's `node_modules`. |
-| Environment | Compares variable names from `.env.example`, `.env.sample`, and `.env.template` against the shell environment and the project's `.env`. |
-| Ports | Checks whether configured TCP ports can be bound locally. |
-| Docker | Checks the Docker CLI and the default local daemon for projects with a Dockerfile, Compose file, or an explicit Docker setting. |
-| Python source | Checks Python syntax with the active interpreter and reports malformed project manifests. |
+| Runtimes | Compares the active Python with `requires-python` or `.python-version`, and Node.js on `PATH` with ranges in `package.json`, `.nvmrc`, or `.node-version`. |
+| Dependencies | Checks installed Python distribution names and versions, and the presence of direct Node.js dependencies and dev dependencies in local `node_modules`. |
+| Environment | Compares names from `.env.example`, `.env.sample`, and `.env.template` with names available in the shell and local `.env`. Values stay out of reports. |
+| Ports and Docker | Probes configured TCP ports and checks the default local Docker daemon when Docker is enabled or a Dockerfile or Compose file is present. |
+| Python source | Checks syntax with the active interpreter without executing project source. |
 
-The CLI exits with `0` for a report without errors, `1` when findings include
-errors, and `2` for invalid usage or an inaccessible target.
-
-### Configure ports and Docker
-
-Add this to the target project's `pyproject.toml`:
+Configure TCP ports and Docker in the target project’s `pyproject.toml`.
 
 ```toml
 [tool.repodoctor]
@@ -45,66 +68,55 @@ ports = [3000, 8000]
 docker = true
 ```
 
-For a standalone `repodoctor.toml`, put the same settings at the top level.
-If both files define settings, RepoDoctor uses `repodoctor.toml`. Set
-`docker = false` to skip the Docker probe when containers are optional.
+Those fields can also appear at the top level of `repodoctor.toml`, which takes
+precedence. Set `docker = false` if containers are optional.
 
 ## Local dashboard
 
-Build the dashboard once from the RepoDoctor checkout using Node.js 22.13+ or 24+. The Python command then serves the exported dashboard and local API.
+Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or newer.
+From the checkout, install the optional API dependencies and build the frontend.
 
 ```sh
 python -m pip install -e '.[dashboard]'
 npm --prefix apps/dashboard ci --ignore-scripts
 npm --prefix apps/dashboard run build
-repodoctor dashboard /path/to/project
+repodoctor dashboard examples/python-onboarding
 ```
 
-Open <http://127.0.0.1:8765/dashboard/> and choose **Run scan**. The dashboard
-shows passed, failed, and warning checks, recommends next steps, and exports the
-current report as JSON. The site also includes setup documentation and a
-public landing page with a simulated terminal. Use `--port` to choose a different listener or `--assets` to
-serve an export from a different build directory.
+Open [127.0.0.1:8765/dashboard/](http://127.0.0.1:8765/dashboard/) and choose
+**Run scan**. The dashboard shows check statuses, explanations, copyable
+commands, and JSON export. The site root has a separate terminal demo with
+simulated results. Live scans use the directory selected in the terminal.
 
-To run just the API, without a Node.js build:
+To use the API without building the frontend, start
+`repodoctor dashboard /path/to/project --api-only` and send an empty
+`POST /api/scan` to the same loopback address. The CLI and API share one report
+shape. The `checks` array gives each check’s status and indexes into `findings`.
 
-```sh
-repodoctor dashboard /path/to/project --api-only
-curl -X POST http://127.0.0.1:8765/api/scan
+## Architecture
+
+```mermaid
+flowchart LR
+    terminal["Terminal and JSON CLI"] --> engine["Shared diagnostic engine"]
+    browser["Local dashboard in browser"] -->|"POST /api/scan"| api["FastAPI on 127.0.0.1"]
+    api --> engine
+    engine --> files["Static manifests, source and env names"]
+    engine --> probes["Local runtimes, packages, ports and Docker"]
+    engine --> report["Typed report and recommendations"]
 ```
 
-The endpoint scans the directory chosen at startup and accepts an empty
-request. It returns the same report shape as the CLI. The `checks` array
-contains the outcome of each applicable check and indexes into `findings`.
+The Typer/Rich CLI and the FastAPI dashboard share the same Python checks.
+The Next.js dashboard builds to static files served by FastAPI on the same
+origin. See the [architecture and release audit](docs/architecture.md) for the
+module layout and trust boundaries.
 
-## Development
+## Scope and contributing
 
-```sh
-python -m pip install -e '.[dev,dashboard]'
-python -m pytest
-ruff check .
-ruff format --check repodoctor tests
-mypy --strict repodoctor tests
+Scan one workspace root at a time. Transitive dependencies, Yarn
+Plug’n’Play, Python optional extras, direct URL provenance, and installer
+directives such as pip requirement includes need manual verification.
+Docker probing targets the default local endpoint. JSON exports can include
+local paths and package or environment variable names.
 
-npm --prefix apps/dashboard ci --ignore-scripts
-npm --prefix apps/dashboard run lint
-npm --prefix apps/dashboard run typecheck
-npm --prefix apps/dashboard run build
-```
-
-The occupied-port integration test uses a loopback socket. GitHub Actions
-checks Python 3.11 and 3.14 and builds the dashboard on Node.js 22.
-
-## Scope
-
-Scan each workspace root with its own manifest. The MVP checks direct
-dependencies. Yarn Plug'n'Play installs, transitive graphs, Python optional
-extras, direct URL provenance, and pip-specific options or requirement includes require manual
-verification. Docker probes the default local socket or named pipe, and TCP
-port findings reflect the state at scan time.
-
-See the [architecture notes](docs/architecture.md) for the scan boundary and
-module layout, the [roadmap](ROADMAP.md) for planned improvements, and the
-[MIT license](LICENSE) for usage terms.
-
-The [first-release audit](docs/architecture.md#first-release-audit) records the fixes, verification, and remaining trust boundaries.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)

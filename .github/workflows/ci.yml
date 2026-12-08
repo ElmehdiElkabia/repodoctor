@@ -28,7 +28,7 @@ jobs:
       - run: python -m pip install -e '.[dev,dashboard]'
       - run: python -m pytest
       - run: ruff check . --output-format=github
-      - run: ruff format --check repodoctor tests
+      - run: ruff format --check repodoctor tests examples
       - run: mypy --strict repodoctor tests
 
   dashboard:
@@ -52,3 +52,36 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - run: test -f out/index.html && test -f out/dashboard/index.html && test -f out/docs/index.html
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Install and exercise the wheel
+        run: |
+          smoke_env=$(mktemp -d)
+          python -m venv "$smoke_env"
+          wheels=(dist/*.whl)
+          "$smoke_env/bin/python" -m pip install "${wheels[0]}[dashboard]"
+          status=0
+          "$smoke_env/bin/repodoctor" scan examples/python-onboarding --json > "$smoke_env/report.json" || status=$?
+          test "$status" -eq 1
+          "$smoke_env/bin/python" - "$smoke_env/report.json" <<'PYTHON'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text())
+          codes = {finding["code"] for finding in report["findings"]}
+          assert {"python-version", "missing-python-dependency", "missing-env"} <= codes, codes
+          PYTHON

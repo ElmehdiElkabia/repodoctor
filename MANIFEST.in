@@ -1,0 +1,9 @@
+include CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md ROADMAP.md SECURITY.md
+include docs/architecture.md docs/releases/0.1.0.md
+include examples/README.md
+include examples/python-onboarding/.env.example
+include examples/python-onboarding/app.py
+include examples/python-onboarding/pyproject.toml
+include examples/node-onboarding/.env.example
+include examples/node-onboarding/package.json
+include examples/node-onboarding/repodoctor.toml

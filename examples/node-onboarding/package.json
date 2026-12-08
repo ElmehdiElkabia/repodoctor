@@ -1,0 +1,7 @@
+{
+  "name": "repodoctor-demo-node",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=20 <21" },
+  "dependencies": { "express": "^5.0.0" }
+}
