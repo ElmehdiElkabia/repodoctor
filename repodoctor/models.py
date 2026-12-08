@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 Severity = Literal["error", "warning"]
 ProjectKind = Literal["python", "node"]
+CheckStatus = Literal["passed", "failed", "warning"]
 
 
 @dataclass(frozen=True)
@@ -19,11 +20,20 @@ class Finding:
 
 
 @dataclass(frozen=True)
+class CheckResult:
+    id: str
+    title: str
+    status: CheckStatus
+    finding_indexes: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class Report:
     root: Path
     files_checked: int
     findings: tuple[Finding, ...]
     projects: tuple[ProjectKind, ...] = ()
+    checks: tuple[CheckResult, ...] = ()
 
     @property
     def has_errors(self) -> bool:
@@ -35,4 +45,8 @@ class Report:
             "projects": list(self.projects),
             "files_checked": self.files_checked,
             "findings": [asdict(finding) for finding in self.findings],
+            "checks": [
+                {**asdict(check), "finding_indexes": list(check.finding_indexes)}
+                for check in self.checks
+            ],
         }

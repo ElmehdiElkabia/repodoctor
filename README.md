@@ -60,9 +60,10 @@ npm --prefix apps/dashboard run build
 repodoctor dashboard /path/to/project
 ```
 
-Open <http://127.0.0.1:8765>. The dashboard shows findings and suggested
-actions, supports severity filters and rescans, and exports the current
-report as JSON. Use `--port` to choose a different listener or `--assets` to
+Open <http://127.0.0.1:8765/dashboard/> and choose **Run scan**. The dashboard
+shows passed, failed, and warning checks, recommends next steps, and exports the
+current report as JSON. The site also includes setup documentation and a
+public landing page with a simulated terminal. Use `--port` to choose a different listener or `--assets` to
 serve an export from a different build directory.
 
 To run just the API, without a Node.js build:
@@ -73,7 +74,8 @@ curl -X POST http://127.0.0.1:8765/api/scan
 ```
 
 The endpoint scans the directory chosen at startup and accepts an empty
-request. It returns the same report shape as the CLI.
+request. It returns the same report shape as the CLI. The `checks` array
+contains the outcome of each applicable check and indexes into `findings`.
 
 ## Development
 

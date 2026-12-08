@@ -17,12 +17,15 @@ The engine loads one directory's manifests, invokes relevant checks, and
 returns a typed report. Each finding has a stable code, severity, location,
 and recommended action. Typer and Rich render the report at the terminal.
 FastAPI returns the same data for the dashboard. Consumers can key on the
-finding code when displaying or grouping results.
+finding code when displaying or grouping results. `checks` records the status
+of each applicable check and indexes into the existing `findings` array.
 
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the
 dashboard, and the Python process serves the finished assets. The CLI is
 available with a smaller base install and the API dependencies are optional.
+The landing page and docs can be served as static files on a public host. The
+dashboard requests a scan only from a localhost origin after a user action.
 [Next.js static export documentation](https://nextjs.org/docs/app/guides/static-exports)
 
 ## Local trust boundaries

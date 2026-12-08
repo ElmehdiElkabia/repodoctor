@@ -13,6 +13,7 @@ from ..models import Finding
 from ..project import Project
 from .tools import executable, probe
 
+ENV_TEMPLATES = (".env.example", ".env.sample", ".env.template")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -26,7 +27,7 @@ def _env_names(text: str) -> set[str]:
 
 def check_env(project: Project) -> Iterator[Finding]:
     required: dict[str, str] = {}
-    for filename in (".env.example", ".env.sample", ".env.template"):
+    for filename in ENV_TEMPLATES:
         for name in sorted(_env_names(project.text(filename) or "")):
             required.setdefault(name, filename)
     if not required:
