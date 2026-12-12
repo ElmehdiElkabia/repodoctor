@@ -167,8 +167,8 @@ def build_plan(report: Report, edit: PreparedEdit | None) -> tuple[RepairAction,
     covered = set(edit.action.finding_indexes) if edit else set()
     ranked = (
         index
-        for hypothesis in report.root_cause_analysis.hypotheses
-        for index in hypothesis.evidence_indexes
+        for hypothesis in report.root_causes.hypotheses
+        for index in hypothesis.finding_indexes
     )
     order = dict.fromkeys((*ranked, *range(len(report.findings))))
     manual = tuple(

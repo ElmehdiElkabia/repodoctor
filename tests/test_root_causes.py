@@ -2,146 +2,219 @@ import json
 import socket
 from pathlib import Path
 
-import pytest
-from typer.testing import CliRunner
-
-from repodoctor.cli import app
-from repodoctor.diagnostics import diagnose
-from repodoctor.models import (
-    CheckResult,
-    CheckStatus,
-    Dependency,
-    Finding,
-    RootCauseAnalysis,
+from repodoctor import diagnose
+from repodoctor.graph_models import (
+    ComponentKind,
+    Confidence,
+    DependencyMap,
+    Evidence,
+    GraphEdge,
+    GraphNode,
+    Relationship,
 )
+from repodoctor.models import Finding
 from repodoctor.root_causes import analyze
 
+_SOURCE = Evidence("compose.yaml", "Sourced from a Compose declaration.")
 
-def analysis(
-    statuses: dict[str, CheckStatus], *links: tuple[str, str]
-) -> RootCauseAnalysis:
-    checks = [
-        CheckResult(name, name, status, (index,) if status != "passed" else ())
-        for index, (name, status) in enumerate(statuses.items())
-    ]
+
+def component(name: str, kind: ComponentKind, *indexes: int) -> GraphNode:
+    return GraphNode(name, name, kind, _SOURCE, finding_indexes=indexes)
+
+
+def edge(
+    dependent: str,
+    prerequisite: str,
+    confidence: Confidence = "verified",
+    relationship: Relationship = "dependency",
+) -> GraphEdge:
+    return GraphEdge(
+        f"{dependent}>{prerequisite}:{confidence}",
+        dependent,
+        prerequisite,
+        "Depends on",
+        confidence,
+        _SOURCE,
+        relationship,
+    )
+
+
+def test_database_failure_ranks_ahead_of_potential_downstream_symptoms() -> None:
     findings = [
+        Finding("error", "frontend-api-failed", "Frontend API request failed", "."),
         Finding(
-            "error" if status == "failed" else "warning",
-            name,
-            f"Observed {name}",
+            "error",
+            "backend-connection-failed",
+            "Backend database connection failed",
             ".",
-            recommendation=f"Verify {name}",
-        )
-        for name, status in statuses.items()
+        ),
+        Finding(
+            "error",
+            "service-unavailable",
+            "PostgreSQL unavailable",
+            ".",
+            recommendation="Check the database service connection.",
+        ),
     ]
-    return analyze(checks, findings, (Dependency(*link) for link in links))
-
-
-def test_cascade_is_ranked_ahead_of_independent_failures() -> None:
-    result = analysis(
-        {
-            "frontend": "failed",
-            "backend": "failed",
-            "postgres": "failed",
-            "docker": "failed",
-        },
-        ("postgres", "backend"),
-        ("backend", "frontend"),
+    edges = (edge("backend", "postgres"), edge("frontend", "backend"))
+    graph = DependencyMap(
+        (
+            component("frontend", "frontend", 0),
+            component("backend", "backend", 1),
+            component("postgres", "database", 2),
+        ),
+        edges,
     )
-    postgres, docker = result.hypotheses
-    assert postgres.check_id == "postgres"
-    assert postgres.observation == "failed"
-    assert postgres.affected_check_ids == ("backend", "frontend")
-    assert postgres.evidence_indexes == (2, 1, 0)
-    assert postgres.next_steps[0] == "Verify postgres"
-    assert "plausible" in postgres.explanation
-    assert docker.check_id == "docker"
-    assert docker.affected_check_ids == ()
 
+    analysis = analyze(findings, graph)
 
-def test_dependency_cycle_keeps_both_possible_causes() -> None:
-    statuses: dict[str, CheckStatus] = {"b": "failed", "a": "failed", "c": "failed"}
-    edges = (("a", "b"), ("b", "a"), ("b", "c"), ("a", "a"))
-    result = analysis(statuses, *edges)
-    assert result == analysis(statuses, *reversed(edges), edges[0])
-    assert [item.check_id for item in result.hypotheses] == ["a", "b"]
-    assert result.hypotheses[0].affected_check_ids == ("b", "c")
-    assert all("cycle" in item.explanation for item in result.hypotheses)
-
-    self_cycle = analysis({"a": "failed"}, ("a", "a")).hypotheses[0]
-    assert self_cycle.affected_check_ids == ()
-    assert "cycle" in self_cycle.explanation
-
-
-@pytest.mark.parametrize("middle", ["warning", "passed"])
-def test_gap_does_not_link_failures(middle: CheckStatus) -> None:
-    result = analysis(
-        {"backend": middle, "postgres": "failed", "frontend": "failed"},
-        ("postgres", "backend"),
-        ("backend", "frontend"),
-        ("missing", "frontend"),
+    leading, middle, last = analysis.hypotheses
+    assert leading.title == "PostgreSQL unavailable"
+    assert leading.observation == "confirmed_failure"
+    assert leading.finding_indexes == (2,)
+    assert leading.origin_component_ids == ("postgres",)
+    assert [impact.component_id for impact in leading.affected] == [
+        "backend",
+        "frontend",
+    ]
+    assert leading.affected[-1].edge_ids == tuple(item.id for item in edges)
+    assert leading.affected[-1].confidence == "verified"
+    assert leading.next_steps == ("Check the database service connection.",)
+    assert middle.finding_indexes == (1,)
+    assert last.finding_indexes == (0,)
+    assert (
+        analyze(
+            findings,
+            DependencyMap(tuple(reversed(graph.nodes)), tuple(reversed(edges))),
+        )
+        == analysis
     )
-    assert len(result.dependencies) == 2
-    assert [item.check_id for item in result.hypotheses[:2]] == ["frontend", "postgres"]
-    assert all(not item.affected_check_ids for item in result.hypotheses)
-    if middle == "warning":
-        assert result.hypotheses[2].observation == "warning"
-        assert result.hypotheses[2].evidence_indexes == (0,)
-    else:
-        assert len(result.hypotheses) == 2
 
 
-def test_configured_services_appear_in_cli_report(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    (tmp_path / "repodoctor.toml").write_text("""
-[services]
-PostgreSQL = 5432
-backend = 8000
-frontend = 3000
-unknown = 3001
-
-[dependencies]
-"service:backend" = ["service:PostgreSQL"]
-"service:frontend" = ["service:backend"]
-""")
-    probes: list[tuple[str, int]] = []
-
-    def connect(address: tuple[str, int], timeout: float) -> socket.socket:
-        assert timeout == 0.25
-        probes.append(address)
-        if address[1] == 3001:
-            raise TimeoutError
-        raise ConnectionRefusedError
-
-    monkeypatch.setattr(socket, "create_connection", connect)
-    runner = CliRunner()
-    result = runner.invoke(app, ["explain", str(tmp_path), "--json"])
-    assert result.exit_code == 1, result.output
-    report = json.loads(result.output)
-    assert probes == [("127.0.0.1", port) for port in (5432, 8000, 3000, 3001)]
-    first = report["root_cause_analysis"]["hypotheses"][0]
-    assert first["check_id"] == "service:PostgreSQL"
-    assert first["affected_check_ids"] == ["service:backend", "service:frontend"]
-    assert [report["findings"][i]["code"] for i in first["evidence_indexes"]] == [
-        "service-connection-refused"
-    ] * 3
-    assert any(
-        finding["code"] == "service-unverified" for finding in report["findings"]
+def test_independent_port_failures_keep_separate_evidence_and_paths() -> None:
+    findings = [
+        Finding("error", "port-occupied", "Port 7000 is occupied", "."),
+        Finding("error", "port-occupied", "Port 8000 is occupied", "."),
+        Finding(
+            "error",
+            "missing-env",
+            "A required environment variable is missing",
+            ".env.example",
+        ),
+    ]
+    graph = DependencyMap(
+        (
+            component("port:7000", "port", 0),
+            component("port:8000", "port", 1),
+            component("api", "service"),
+            component("worker", "service"),
+        ),
+        (
+            edge("api", "port:7000", relationship="port_binding"),
+            edge("worker", "port:8000", relationship="port_binding"),
+        ),
     )
-    assert "PostgreSQL" in runner.invoke(app, ["explain", str(tmp_path)]).output
+
+    left, right, env = analyze(findings, graph).hypotheses
+
+    assert left.finding_indexes == (0,)
+    assert right.finding_indexes == (1,)
+    assert [item.component_id for item in left.affected] == ["api"]
+    assert [item.component_id for item in right.affected] == ["worker"]
+    assert env.finding_indexes == (2,)
+    assert not env.affected
 
 
-def test_invalid_graph_reports_configuration_error(tmp_path: Path) -> None:
-    (tmp_path / "repodoctor.toml").write_text("""
-[services]
-invalid = true
+def test_cycle_ignores_associations_and_prefers_declared_path_over_inferred_shortcut() -> (
+    None
+):
+    findings = [Finding("error", "service-unavailable", "Database unavailable", ".")]
+    declared = (edge("api", "db"), edge("web", "api"))
+    graph = DependencyMap(
+        (
+            component("db", "database", 0),
+            component("api", "backend"),
+            component("web", "frontend"),
+            component("project", "project"),
+            component("worker", "service"),
+        ),
+        (
+            *declared,
+            edge("db", "api"),
+            edge("web", "db", "inferred"),
+            edge("worker", "api", "inferred"),
+            edge("project", "db", relationship="association"),
+        ),
+    )
 
-[dependencies]
-"node-runtime" = [["environment"]]
-""")
-    report = diagnose(tmp_path)
-    assert {"invalid-services", "invalid-dependency-graph"} <= {
-        finding.code for finding in report.findings
-    }
-    assert report.root_cause_analysis.dependencies == ()
+    (cause,) = analyze(findings, graph).hypotheses
+
+    impacts = {impact.component_id: impact for impact in cause.affected}
+    assert set(impacts) == {"api", "web", "worker"}
+    assert impacts["web"].confidence == "verified"
+    assert impacts["web"].edge_ids == tuple(item.id for item in declared)
+    assert impacts["worker"].confidence == "inferred"
+
+
+def test_unverified_port_is_not_used_as_a_cascade_origin() -> None:
+    finding = Finding("warning", "port-unavailable", "Could not check port", ".")
+    graph = DependencyMap(
+        (component("port", "port", 0), component("db", "database")),
+        (edge("db", "port", relationship="port_binding"),),
+    )
+    (cause,) = analyze([finding], graph).hypotheses
+
+    assert cause.observation == "warning"
+    assert cause.finding_indexes == (0,)
+    assert cause.origin_component_ids == ("port",)
+    assert not cause.affected
+
+
+def test_shared_runtime_check_yields_one_hypothesis() -> None:
+    findings = [
+        Finding("error", "node-version", "Node version is incompatible", "package.json")
+    ]
+    graph = DependencyMap(
+        (
+            component("react", "frontend", 0),
+            component("next", "frontend", 0),
+        )
+    )
+
+    (cause,) = analyze(findings, graph).hypotheses
+
+    assert cause.finding_indexes == (0,)
+    assert cause.origin_component_ids == ("next", "react")
+
+
+def test_real_port_conflict_reaches_db_api_and_web_in_scan_json(tmp_path: Path) -> None:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        (tmp_path / "repodoctor.toml").write_text(f"ports = [{port}]\ndocker = false\n")
+        (tmp_path / "compose.yaml").write_text(
+            f"""services:
+  web:
+    depends_on: [api]
+  api:
+    depends_on: [db]
+  db:
+    image: postgres:16
+    ports: ["127.0.0.1:{port}:5432"]
+"""
+        )
+        result = json.loads(json.dumps(diagnose(tmp_path).to_dict()))
+
+    (cause,) = result["root_causes"]["hypotheses"]
+    assert cause["origin_component_ids"] == [f"port:tcp:{port}"]
+    assert cause["next_steps"][0].startswith("Identify the listener")
+    assert result["findings"][cause["finding_indexes"][0]]["code"] == "port-occupied"
+    assert [impact["component_id"] for impact in cause["affected"]] == [
+        "service:db",
+        "service:api",
+        "service:web",
+    ]
+    assert len(cause["affected"][2]["edge_ids"]) == 3
+    nodes = {node["id"]: node for node in result["dependency_map"]["nodes"]}
+    assert nodes["service:db"]["state"] == "unknown"

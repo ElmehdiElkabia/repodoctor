@@ -1,3 +1,7 @@
+import { isDependencyMap, type DependencyMap } from "./dependency-map";
+import { isRootCauseAnalysis, type RootCauseAnalysis } from "./root-causes";
+import { isRecord } from "./utils";
+
 export type CheckStatus = "passed" | "failed" | "warning";
 
 export type Finding = {
@@ -16,45 +20,108 @@ export type CheckResult = {
   finding_indexes: number[];
 };
 
-export type Hypothesis = {
-  check_id: string;
-  observation: "failed" | "warning";
-  explanation: string;
-  affected_check_ids: string[];
-  evidence_indexes: number[];
-  next_steps: string[];
-};
-
-export type RootCauseAnalysis = {
-  dependencies: { prerequisite: string; dependent: string }[];
-  hypotheses: Hypothesis[];
-};
-
 export type Report = {
   root: string;
   projects: ("python" | "node")[];
   files_checked: number;
   findings: Finding[];
   checks: CheckResult[];
-  root_cause_analysis?: RootCauseAnalysis;
+  dependency_map?: DependencyMap;
+  root_causes?: RootCauseAnalysis;
 };
 
+function isFinding(value: unknown): value is Finding {
+  return (
+    isRecord(value) &&
+    (value.severity === "error" || value.severity === "warning") &&
+    typeof value.code === "string" &&
+    typeof value.message === "string" &&
+    typeof value.path === "string" &&
+    (value.line === null || Number.isInteger(value.line)) &&
+    typeof value.recommendation === "string"
+  );
+}
+
+function isReport(value: unknown): value is Report {
+  if (!isRecord(value)) return false;
+  const { root, projects, files_checked, findings, checks, dependency_map } =
+    value;
+  return (
+    typeof root === "string" &&
+    Array.isArray(projects) &&
+    projects.every((kind) => kind === "python" || kind === "node") &&
+    typeof files_checked === "number" &&
+    Number.isInteger(files_checked) &&
+    files_checked >= 0 &&
+    Array.isArray(findings) &&
+    findings.every(isFinding) &&
+    (dependency_map === undefined ||
+      isDependencyMap(dependency_map, findings.length)) &&
+    Array.isArray(checks) &&
+    (value.root_causes === undefined ||
+      isRootCauseAnalysis(
+        value.root_causes,
+        findings.length,
+        dependency_map,
+      )) &&
+    checks.every(
+      (check: unknown) =>
+        isRecord(check) &&
+        typeof check.id === "string" &&
+        typeof check.title === "string" &&
+        (check.status === "passed" ||
+          check.status === "failed" ||
+          check.status === "warning") &&
+        Array.isArray(check.finding_indexes) &&
+        check.finding_indexes.every(
+          (index: unknown) =>
+            typeof index === "number" &&
+            Number.isInteger(index) &&
+            index >= 0 &&
+            index < findings.length,
+        ),
+    )
+  );
+}
+
 export async function scan(): Promise<Report> {
-  const response = await fetch("/api/scan", {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (response.status === 409)
-    throw new Error("A scan is already running. Try again shortly.");
-  if (!response.ok)
-    throw new Error(
-      "The local scan failed. Check that RepoDoctor is running and the repository is accessible.",
-    );
-  const report: Report = await response.json();
-  if (!Array.isArray(report.checks)) {
-    throw new Error("Update the local RepoDoctor CLI to use this dashboard.");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch("/api/scan", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (response.status === 409) {
+      throw new Error("A scan is already running. Try again shortly.");
+    }
+    if (!response.ok) {
+      throw new Error(
+        "The local scan failed. Check that RepoDoctor is running and the repository is accessible.",
+      );
+    }
+    const report: unknown = await response.json();
+    if (!isReport(report)) {
+      throw new Error(
+        "The local API returned an invalid or incompatible report.",
+      );
+    }
+    return report;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        "The dashboard stopped waiting for the scan. Try a smaller repository directory.",
+      );
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error("The local API did not return a JSON report.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return report;
 }
 
 export function downloadReport(report: Report) {

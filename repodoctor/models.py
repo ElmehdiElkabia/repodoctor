@@ -1,12 +1,20 @@
 """Shared report types for the engine, CLI, and API."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
+
+from .cause_models import RootCauseAnalysis
+from .graph_models import DependencyMap
 
 Severity = Literal["error", "warning"]
 ProjectKind = Literal["python", "node"]
 CheckStatus = Literal["passed", "failed", "warning"]
+
+
+def _json_path(path: str) -> str:
+    # Unix filenames may contain bytes that cannot be represented as UTF-8.
+    return path.encode("utf-8", errors="backslashreplace").decode("utf-8")
 
 
 @dataclass(frozen=True)
@@ -27,28 +35,6 @@ class CheckResult:
     finding_indexes: tuple[int, ...]
 
 
-@dataclass(frozen=True, order=True)
-class Dependency:
-    prerequisite: str
-    dependent: str
-
-
-@dataclass(frozen=True)
-class Hypothesis:
-    check_id: str
-    observation: Literal["failed", "warning"]
-    explanation: str
-    affected_check_ids: tuple[str, ...]
-    evidence_indexes: tuple[int, ...]
-    next_steps: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class RootCauseAnalysis:
-    dependencies: tuple[Dependency, ...] = ()
-    hypotheses: tuple[Hypothesis, ...] = ()
-
-
 @dataclass(frozen=True)
 class Report:
     root: Path
@@ -56,8 +42,8 @@ class Report:
     findings: tuple[Finding, ...]
     projects: tuple[ProjectKind, ...] = ()
     checks: tuple[CheckResult, ...] = ()
-
-    root_cause_analysis: RootCauseAnalysis = RootCauseAnalysis()
+    dependency_map: DependencyMap = field(default_factory=DependencyMap)
+    root_causes: RootCauseAnalysis = field(default_factory=RootCauseAnalysis)
 
     @property
     def has_errors(self) -> bool:
@@ -65,24 +51,15 @@ class Report:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "root": str(self.root),
+            "root": _json_path(str(self.root)),
+            "dependency_map": self.dependency_map.to_dict(),
+            "root_causes": self.root_causes.to_dict(),
             "projects": list(self.projects),
             "files_checked": self.files_checked,
-            "findings": [asdict(finding) for finding in self.findings],
-            "root_cause_analysis": {
-                "dependencies": [
-                    asdict(edge) for edge in self.root_cause_analysis.dependencies
-                ],
-                "hypotheses": [
-                    {
-                        **asdict(item),
-                        "affected_check_ids": list(item.affected_check_ids),
-                        "evidence_indexes": list(item.evidence_indexes),
-                        "next_steps": list(item.next_steps),
-                    }
-                    for item in self.root_cause_analysis.hypotheses
-                ],
-            },
+            "findings": [
+                {**asdict(finding), "path": _json_path(finding.path)}
+                for finding in self.findings
+            ],
             "checks": [
                 {**asdict(check), "finding_indexes": list(check.finding_indexes)}
                 for check in self.checks

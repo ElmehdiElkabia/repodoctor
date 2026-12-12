@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Terminal,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
@@ -23,9 +24,22 @@ import {
   type CheckStatus,
   type Report,
 } from "@/lib/report";
+import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
 import { RepairView } from "./repair-view";
 import { RootCauseExplorer } from "./root-cause-explorer";
+
+const DependencyMapView = dynamic(
+  () => import("./dependency-map").then((module) => module.DependencyMapView),
+  {
+    ssr: false,
+    loading: () => (
+      <p role="status" className="mt-8 text-sm text-muted-foreground">
+        Loading the dependency map…
+      </p>
+    ),
+  },
+);
 
 const results = {
   passed: { label: "Passed", icon: CircleCheck, color: "text-primary" },
@@ -128,6 +142,8 @@ export function Dashboard() {
   const local = useSyncExternalStore(subscribe, isLoopback, serverSnapshot);
   const [report, setReport] = useState<Report>();
   const [scanCount, setScanCount] = useState(0);
+  const [view, setView] = useState<"results" | "map" | "causes" | "repairs">("results");
+  const [highlightedCause, setHighlightedCause] = useState<RootCause>();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -139,6 +155,7 @@ export function Dashboard() {
     try {
       setReport(await scan());
       setScanCount((count) => count + 1);
+      setHighlightedCause(undefined);
       setFilter("all");
     } catch (failure) {
       setError(
@@ -266,55 +283,103 @@ export function Dashboard() {
               );
             })}
           </dl>
-          <RepairView key={scanCount} root={report.root} />
-          {report.root_cause_analysis && (
-            <RootCauseExplorer key={scanCount} report={report} analysis={report.root_cause_analysis} />
-          )}
-          <section
-            aria-labelledby="results-heading"
-            aria-busy={loading}
-            className="mt-8 overflow-hidden rounded-xl border border-border bg-card"
+          <div
+            role="group"
+            aria-label="Report view"
+            className="mt-6 flex flex-wrap gap-2"
           >
-            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-              <h2 id="results-heading" className="text-base font-semibold">
-                Diagnostic results
-              </h2>
-              <div
-                role="group"
-                aria-label="Filter diagnostic results"
-                className="flex flex-wrap gap-1 rounded-md border border-border bg-background p-1"
-              >
-                {filters.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={filter === item}
-                    onClick={() => setFilter(item)}
-                    className={cn(
-                      "rounded px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring",
-                      filter === item
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {item === "all" ? "All" : results[item].label}
-                  </button>
-                ))}
-              </div>
-            </header>
-            {visible?.length ? (
-              visible.map((check) => (
-                <CheckRow key={check.id} check={check} report={report} />
-              ))
-            ) : (
-              <p
-                role="status"
-                className="border-t border-border px-6 py-9 text-center text-sm text-muted-foreground"
-              >
-                No checks match this filter.
-              </p>
-            )}
-          </section>
+            <Button
+              variant={view === "results" ? "default" : "outline"}
+              aria-pressed={view === "results"}
+              onClick={() => setView("results")}
+            >
+              Diagnostic results
+            </Button>
+            <Button
+              variant={view === "map" ? "default" : "outline"}
+              aria-pressed={view === "map"}
+              onClick={() => setView("map")}
+            >
+              Dependency map
+            </Button>
+            <Button
+              variant={view === "causes" ? "default" : "outline"}
+              aria-pressed={view === "causes"}
+              onClick={() => setView("causes")}
+            >
+              Root Cause Explorer
+            </Button>
+            <Button
+              variant={view === "repairs" ? "default" : "outline"}
+              aria-pressed={view === "repairs"}
+              onClick={() => setView("repairs")}
+            >
+              Smart Repair
+            </Button>
+          </div>
+          {view === "repairs" ? (
+            <RepairView key={scanCount} root={report.root} />
+          ) : view === "map" ? (
+            <DependencyMapView
+              report={report}
+              highlightedCause={highlightedCause}
+              onClearHighlight={() => setHighlightedCause(undefined)}
+            />
+          ) : view === "causes" ? (
+            <RootCauseExplorer
+              report={report}
+              onShowMap={(cause) => {
+                setHighlightedCause(cause);
+                setView("map");
+              }}
+            />
+          ) : (
+            <section
+              aria-labelledby="results-heading"
+              aria-busy={loading}
+              className="mt-8 overflow-hidden rounded-xl border border-border bg-card"
+            >
+              <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                <h2 id="results-heading" className="text-base font-semibold">
+                  Diagnostic results
+                </h2>
+                <div
+                  role="group"
+                  aria-label="Filter diagnostic results"
+                  className="flex flex-wrap gap-1 rounded-md border border-border bg-background p-1"
+                >
+                  {filters.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={filter === item}
+                      onClick={() => setFilter(item)}
+                      className={cn(
+                        "rounded px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring",
+                        filter === item
+                          ? "bg-muted text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {item === "all" ? "All" : results[item].label}
+                    </button>
+                  ))}
+                </div>
+              </header>
+              {visible?.length ? (
+                visible.map((check) => (
+                  <CheckRow key={check.id} check={check} report={report} />
+                ))
+              ) : (
+                <p
+                  role="status"
+                  className="border-t border-border px-6 py-9 text-center text-sm text-muted-foreground"
+                >
+                  No checks match this filter.
+                </p>
+              )}
+            </section>
+          )}
         </>
       )}
     </main>

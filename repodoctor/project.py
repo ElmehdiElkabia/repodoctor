@@ -2,27 +2,21 @@
 
 import json
 import os
-import re
 import stat
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .models import Dependency, Finding, ProjectKind
+from .models import Finding, ProjectKind
 
-_SERVICE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,39}")
-_CHECK_IDS = {
-    "metadata",
-    "python-runtime",
-    "python-dependencies",
-    "python-source",
-    "node-runtime",
-    "node-dependencies",
-    "environment",
-    "ports",
-    "docker",
-}
+COMPOSE_FILES = (
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+)
+
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
@@ -56,14 +50,17 @@ class Project:
     node: dict[str, Any] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
     ports: tuple[int, ...] = ()
-    docker: bool = False
     config_path: str = "pyproject.toml"
-    services: dict[str, int] = field(default_factory=dict)
-    dependencies: tuple[Dependency, ...] = ()
+    python_dependencies: dict[str, str] = field(default_factory=dict)
+    docker: bool = False
 
     def has_file(self, name: str) -> bool:
         path = self.root / name
         return path.is_symlink() or path.is_file()
+
+    def has_entry(self, name: str) -> bool:
+        path = self.root / name
+        return path.is_symlink() or path.exists()
 
     def text(self, filename: str) -> str | None:
         try:
@@ -83,13 +80,30 @@ class Project:
             return None
 
 
+def _unique_json_object(entries: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in entries:
+        if key in result:
+            raise ValueError("Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError("Invalid JSON constant")
+
+
 def _load_manifest(project: Project, filename: str) -> dict[str, Any]:
     try:
         data = read_file(project.root / filename)
         parsed = (
             tomllib.loads(data.decode("utf-8"))
             if filename.endswith(".toml")
-            else json.loads(data)
+            else json.loads(
+                data,
+                object_pairs_hook=_unique_json_object,
+                parse_constant=_reject_json_constant,
+            )
         )
         if not isinstance(parsed, dict):
             raise TypeError("Manifest root must be an object")
@@ -194,73 +208,6 @@ def load_project(root: Path) -> Project:
     project.docker = (
         docker
         if isinstance(docker, bool)
-        else any(
-            project.has_file(name)
-            for name in (
-                "Dockerfile",
-                "compose.yaml",
-                "compose.yml",
-                "docker-compose.yml",
-                "docker-compose.yaml",
-            )
-        )
+        else any(project.has_file(name) for name in ("Dockerfile", *COMPOSE_FILES))
     )
-    _load_graph(project, config)
     return project
-
-
-def _load_graph(project: Project, config: dict[str, Any]) -> None:
-    services = config.get("services", {})
-    if (
-        isinstance(services, dict)
-        and len(services) <= 16
-        and all(
-            _SERVICE_NAME.fullmatch(name) and type(port) is int and 1 <= port <= 65535
-            for name, port in services.items()
-        )
-    ):
-        project.services = dict(sorted(services.items()))
-    else:
-        project.findings.append(
-            Finding(
-                "error",
-                "invalid-services",
-                "Expected up to 16 named local TCP services",
-                project.config_path,
-                recommendation="Use a services table mapping service names to integer ports from 1 to 65535.",
-            )
-        )
-
-    check_ids = _CHECK_IDS | {f"service:{name}" for name in project.services}
-    dependencies = config.get("dependencies", {})
-    if (
-        isinstance(dependencies, dict)
-        and dependencies.keys() <= check_ids
-        and all(
-            isinstance(prerequisites, list)
-            and len(prerequisites) <= len(check_ids)
-            and all(
-                isinstance(item, str) and item in check_ids for item in prerequisites
-            )
-            for prerequisites in dependencies.values()
-        )
-    ):
-        project.dependencies = tuple(
-            sorted(
-                {
-                    Dependency(prerequisite, dependent)
-                    for dependent, prerequisites in dependencies.items()
-                    for prerequisite in prerequisites
-                }
-            )
-        )
-    else:
-        project.findings.append(
-            Finding(
-                "error",
-                "invalid-dependency-graph",
-                "Expected a dependency table mapping known check IDs to prerequisite check IDs",
-                project.config_path,
-                recommendation="Use diagnostic check IDs or service:<name> for configured services.",
-            )
-        )

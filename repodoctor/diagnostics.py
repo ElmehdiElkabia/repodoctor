@@ -3,8 +3,9 @@
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from .checks import environments, node, services
+from .checks import environments, node
 from .checks import python as python_checks
+from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
 from .project import Project, load_project, validate_root
 from .root_causes import analyze
@@ -50,7 +51,7 @@ def diagnose(path: str | Path = ".") -> Report:
 
     if "python" in project.kinds:
         run("python-runtime", "Python runtime", python_checks.check_runtime)
-        if "dependencies" in project.python or project.has_file("requirements.txt"):
+        if "dependencies" in project.python or project.has_entry("requirements.txt"):
             run(
                 "python-dependencies",
                 "Python dependencies",
@@ -62,22 +63,23 @@ def diagnose(path: str | Path = ".") -> Report:
             section in project.node for section in ("dependencies", "devDependencies")
         ):
             run("node-dependencies", "Node.js dependencies", node.check_dependencies)
-    if any(project.has_file(name) for name in environments.ENV_TEMPLATES):
+    if any(project.has_entry(name) for name in environments.ENV_TEMPLATES):
         run("environment", "Environment variables", environments.check_env)
+    port_findings: dict[int, tuple[int, ...]] = {}
     if project.ports:
-        run("ports", "Local TCP ports", environments.check_ports)
+        start = len(findings)
+        for port in project.ports:
+            first = len(findings)
+            findings.extend(environments.check_port(port))
+            port_findings[port] = tuple(range(first, len(findings)))
+        record("ports", "Local TCP ports", start)
     if project.docker:
         run("docker", "Docker availability", environments.check_docker)
-
-    for name, port in project.services.items():
-        start = len(findings)
-        findings.extend(services.check_service(name, port, project.config_path))
-        record(f"service:{name}", name, start)
 
     start = len(findings)
     files_checked = python_checks.check_source(project.root, findings)
     if not project.kinds or "python" in project.kinds:
-        if files_checked == 0:
+        if files_checked == 0 and len(findings) == start:
             findings.append(
                 Finding(
                     "warning",
@@ -87,15 +89,20 @@ def diagnose(path: str | Path = ".") -> Report:
                     recommendation="Confirm that the Python sources are present in the checkout.",
                 )
             )
-        elif "python" not in project.kinds:
+        elif files_checked > 0 and "python" not in project.kinds:
             project.kinds.append("python")
     if files_checked or len(findings) > start:
         record("python-source", "Python source", start)
+    start = len(findings)
+    dependency_map = discover(project, checks, port_findings)
+    if len(findings) > start:
+        record("dependency-map", "Dependency map", start)
     return Report(
         project.root,
         files_checked,
         tuple(findings),
         tuple(project.kinds),
         tuple(checks),
-        analyze(checks, findings, project.dependencies),
+        dependency_map,
+        analyze(findings, dependency_map),
     )

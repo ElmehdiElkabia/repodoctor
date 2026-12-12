@@ -15,15 +15,19 @@ def executable(name: str, root: Path) -> Path | None:
         if not directory.is_absolute():
             continue
         try:
-            if directory.resolve().is_relative_to(root):
+            resolved_directory = directory.resolve(strict=True)
+            if Path(os.path.abspath(directory)).is_relative_to(
+                root
+            ) or resolved_directory.is_relative_to(root):
                 continue
-            candidate = shutil.which(str(directory / filename))
+            candidate = shutil.which(str(resolved_directory / filename))
             if candidate:
                 path = Path(candidate).resolve(strict=True)
                 if not path.is_relative_to(root) and (
                     os.name != "nt" or path.suffix.lower() == ".exe"
                 ):
-                    return path
+                    # Some version manager shims inspect the executable name.
+                    return Path(candidate)
         except (OSError, RuntimeError):
             continue
     return None

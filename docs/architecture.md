@@ -6,7 +6,6 @@ repodoctor/
   project.py    Repository metadata and diagnostic configuration
   models.py     Typed findings and reports shared by CLI and API
   diagnostics.py
-  root_causes.py  Rule-based analysis of checks and declared prerequisites
   repair_plans.py Verified repair rules and sanitized previews
   repairs.py     Approved file edits, backups, rollback, and history
   cli.py
@@ -22,11 +21,6 @@ and recommended action. Typer and Rich render the report at the terminal.
 FastAPI returns the same data for the dashboard. Consumers can key on the
 finding code when displaying or grouping results. `checks` records the status
 of each applicable check and indexes into the existing `findings` array.
-
-The root-cause analyzer consumes check statuses, finding indexes, and configured
-prerequisite links. Iterative traversal follows observed failures and tracks
-visited nodes so cycles terminate. The analyzer shares its ranked hypotheses and
-dependency links with the CLI and dashboard through the report model.
 
 Repair planning uses current diagnostic findings and orders manual actions
 using the root-cause report. The CLI handles consent. The executor validates
@@ -53,8 +47,6 @@ dashboard requests a scan only from a localhost origin after a user action.
   lookup trusts the operator's absolute PATH entries outside the selected
   repository. Docker uses the default local endpoint. Report messages omit
   raw manifest parse failures and command output.
-- Configured service probes connect only to IPv4 loopback using bounded timeouts
-  and send no application data.
 - Environment diagnostics use names from template files and look for matching
   names in the current environment or `.env`. They discard the file values
   and report missing names only. Repair steps describe actions for the
@@ -65,4 +57,70 @@ dashboard requests a scan only from a localhost origin after a user action.
   settings. Use dashboard assets from a trusted RepoDoctor build.
 - Reports include local paths, dependency names, and environment variable
   names. Results live in process memory or in report exports the operator
-  chooses to write. The tool has no database, telemetry, or cloud API.
+  chooses to write. The scanner and dashboard keep reports local.
+  CI disables Next.js build telemetry with `NEXT_TELEMETRY_DISABLED=1`.
+
+
+## First-release audit
+
+Reviewed the diagnostic engine, CLI, API and static serving, dashboard,
+dependency declarations, packaging, CI, documentation, and tests on
+December 8, 2026.
+
+### Changes made
+
+- Raised the dashboard's minimum Starlette version above the affected
+  Windows static-file releases. The localhost dashboard sends anti-framing
+  headers. Missing scan roots get a 404, and the API uses the same report
+  serializer as the CLI, including for non-UTF-8 filenames.
+  [GitHub advisory GHSA-wqp7-x3pw-xc5r](https://github.com/advisories/GHSA-wqp7-x3pw-xc5r)
+- Corrected diagnostic results for malformed dotenv entries, bare names in
+  local dotenv files, unreadable dotenv files, and unavailable TCP address
+  families. Rejected duplicate keys and nonstandard constants in Node.js
+  manifests. Python checks follow the active interpreter's site-path order
+  and report installed direct-URL dependencies as unverified when only
+  membership can be checked.
+- Bounded Python source enumeration to 50,000 filesystem entries and
+  compilation to 64 MiB of source. Limits yield a partial-scan warning.
+  Custom virtual environments with a `pyvenv.cfg` marker are skipped.
+  Node.js requirements are parsed once. Trusted tool lookup preserves the
+  executable name for version manager shims.
+- Validated dashboard reports before rendering, including finding indexes.
+  A malformed response keeps the last valid report visible. The browser
+  stops waiting after 30 seconds and rejects scan redirects.
+
+### Verification performed
+
+- Ran all Python tests, Ruff lint and formatting, and strict mypy.
+  Regression coverage includes dotenv decisions and redaction, port probe
+  failures, strict JSON, scan limits, interpreter metadata, executable
+  resolution, anti-framing headers, and API/CLI report parity. A read-only
+  version probe also passed against the local Linux Docker daemon.
+- Ran ESLint, TypeScript checking, and the production Next.js static build.
+  Chromium exercised the public sample and docs, real localhost scans,
+  filters, clipboard, export, rescans, mobile layout, and handling of an
+  incompatible report.
+- Built the Python source distribution and wheel with `uv build` and
+  installed the wheel with the dashboard extra in a fresh environment.
+  Verified the installed command and inspected the wheel's contents.
+- Ran `npm audit` for the dashboard lockfile and `pip-audit` for the installed
+  Python environment. The services reported no known advisories for those
+  versions at audit time. The editable RepoDoctor package was excluded from
+  the dependency scan. A targeted private-key and token pattern search found
+  no matches in tracked files.
+
+### Remaining limits
+
+- Scans assume a stable checkout and a trusted interpreter, PATH and dashboard
+  build. The local API relies on the permissions and filesystem of a trusted
+  single-user machine.
+- A server-side scan can continue after the browser times out. Scope scans
+  to the relevant project directory. Reports still include local paths,
+  package names, and missing variable names.
+- Direct dependencies and one workspace root are checked at a time. Package
+  provenance, dependency graphs, some installer-specific formats, and custom
+  Docker endpoints require manual verification. TCP availability is a
+  point-in-time result.
+- Browser, socket, and Docker verification ran on Linux. Native Windows and
+  macOS runs were outside the verification environment. The wheel contains the
+  CLI and API. Build the dashboard assets separately from the repository.

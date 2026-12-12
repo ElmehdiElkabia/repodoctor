@@ -1,4 +1,4 @@
-"""Static diagnostics for Python repositories."""
+"""Static diagnostics for Python and Node.js repositories."""
 
 from .diagnostics import Finding, Report, diagnose
 

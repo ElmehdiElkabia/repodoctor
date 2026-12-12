@@ -1,0 +1,9 @@
+{
+  "name": "repodoctor-map-demo",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "react": "^19.0.0",
+    "next": "^16.0.0"
+  }
+}

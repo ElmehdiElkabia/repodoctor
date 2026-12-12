@@ -85,39 +85,6 @@ def _render(report: Report, explain: bool) -> None:
                 row.append(Text(finding.recommendation))
             table.add_row(*row)
         console.print(table)
-    if explain and report.root_cause_analysis.hypotheses:
-        console.print(Text("Root Cause Explorer", style="bold"))
-        titles = {check.id: check.title for check in report.checks}
-        for rank, hypothesis in enumerate(report.root_cause_analysis.hypotheses, 1):
-            status = (
-                "Confirmed check failure"
-                if hypothesis.observation == "failed"
-                else "Warning"
-            )
-            console.print(Text(f"{rank}. {titles[hypothesis.check_id]} ({status})"))
-            console.print(Text(hypothesis.explanation))
-            if hypothesis.affected_check_ids:
-                affected = ", ".join(
-                    titles[item] for item in hypothesis.affected_check_ids
-                )
-                console.print(Text(f"Potentially affected checks: {affected}"))
-                linked = {hypothesis.check_id, *hypothesis.affected_check_ids}
-                for edge in report.root_cause_analysis.dependencies:
-                    if edge.prerequisite in linked and edge.dependent in linked:
-                        console.print(
-                            Text(
-                                f"  {titles[edge.prerequisite]} → {titles[edge.dependent]}"
-                            )
-                        )
-            for index in hypothesis.evidence_indexes:
-                finding = report.findings[index]
-                console.print(
-                    Text(
-                        f"  Evidence: {finding.message} ({_display_path(finding.path)})"
-                    )
-                )
-            for step in hypothesis.next_steps:
-                console.print(Text(f"  Next step: {step}"))
     errors = sum(finding.severity == "error" for finding in report.findings)
     warnings = len(report.findings) - errors
     console.print(
@@ -139,12 +106,9 @@ def scan(
 
 
 @app.command()
-def explain(
-    path: ProjectPath = Path("."),
-    json_output: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
+def explain(path: ProjectPath = Path(".")) -> None:
     """Scan a repository and show how to address each issue."""
-    _scan(path, as_json=json_output, explain=True)
+    _scan(path, as_json=False, explain=True)
 
 
 def _preview(console: Console, changes: Sequence[Change]) -> None:
