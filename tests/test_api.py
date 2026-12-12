@@ -228,3 +228,58 @@ async def test_snapshot_comparison_accepts_only_valid_same_origin_snapshots(
                 route, json={**files, "candidate": "x" * (2 * 1024 * 1024 + 100)}
             )
         ).status_code == 413
+
+
+@pytest.mark.anyio
+async def test_history_api_captures_and_compares_local_checkpoints(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from repodoctor import environment_history
+    from repodoctor.snapshot_models import Platform, Snapshot
+
+    root = tmp_path / "checkout"
+    root.mkdir()
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    snapshots = iter(
+        (
+            Snapshot(
+                Platform("linux", "x86_64"), {}, {}, {}, {}, {"REQUIRED": "present"}
+            ),
+            Snapshot(
+                Platform("linux", "x86_64"), {}, {}, {}, {}, {"REQUIRED": "missing"}
+            ),
+        )
+    )
+    monkeypatch.setattr(environment_history, "capture", lambda _: next(snapshots))
+    monkeypatch.setattr(environment_history, "_git_commit", lambda _: "a" * 40)
+    transport = httpx.ASGITransport(app=create_app(root))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost"
+    ) as client:
+        assert (await client.get("/api/history")).json()["entries"] == []
+        assert (
+            await client.post("/api/history/capture", json={"path": "/"})
+        ).status_code == 400
+        foreign = {"Origin": "https://example.com"}
+        assert (
+            await client.post("/api/history/capture", headers=foreign)
+        ).status_code == 403
+        assert (await client.get("/api/history", headers=foreign)).status_code == 403
+        first = await client.post("/api/history/capture")
+        second = await client.post("/api/history/capture")
+        assert first.status_code == second.status_code == 200
+        assert first.json()["id"] == 1 and second.json()["id"] == 2
+        response = await client.get("/api/history")
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["entries"][0]["regression"] is True
+        assert response.json()["entries"][0]["drift"] == ["Configuration"]
+        compared = await client.get(
+            "/api/history/compare", params={"baseline": 1, "candidate": 2}
+        )
+        assert compared.status_code == 200
+        assert compared.json()["transition"]["rows"][0]["name"] == "REQUIRED"
+        assert compared.json()["regression"] is True
+        assert (
+            await client.get("/api/history/compare?baseline=1&candidate=999")
+        ).status_code == 400

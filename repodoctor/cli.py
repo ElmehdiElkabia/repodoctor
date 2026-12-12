@@ -1,6 +1,7 @@
 """RepoDoctor's Typer commands and Rich terminal reports."""
 
 import json
+import sqlite3
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -10,14 +11,16 @@ from typing import Annotated
 import typer
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
+from rich.table import Column, Table
 from rich.text import Text
 
+from . import environment_history
 from .diagnostics import diagnose
 from .models import Report
 from .project import read_file, validate_root
 from .repair_plans import Change, build_plan, prepare_edit
-from .repairs import RepairRun, apply, history, rollback, rollback_preview
+from .repairs import RepairRun, apply, rollback, rollback_preview
+from .repairs import history as repair_history
 from .snapshot_diff import compare
 from .snapshot_models import SnapshotError, parse_snapshot
 from .snapshots import capture, encode_snapshot
@@ -162,7 +165,7 @@ def fix(
     try:
         root = validate_root(path)
         if show_history:
-            runs = history(root)
+            runs = repair_history(root)
             for previous in runs:
                 _repair_result(console, previous)
             if not runs:
@@ -229,42 +232,226 @@ def fix(
 def snapshot(
     path: ProjectPath = Path("."),
     output: Annotated[
-        Path, typer.Option("--output", "-o", help="Create a new snapshot JSON file")
-    ] = Path("environment.json"),
+        Path | None,
+        typer.Option(
+            "--output",
+            "-o",
+            help="Export to a new JSON file instead of recording history",
+        ),
+    ] = None,
 ) -> None:
-    """Export a sanitized environment snapshot."""
+    """Record a local environment checkpoint or export a sanitized snapshot."""
     try:
-        data = encode_snapshot(capture(path))
-        with output.open("x", encoding="utf-8", newline="\n") as stream:
-            stream.write(data)
-    except (OSError, RuntimeError, SnapshotError) as error:
-        Console(stderr=True).print(
-            Text(f"repodoctor: {_display_path(str(error))}", style="red")
+        if output is None:
+            checkpoint = environment_history.capture_checkpoint(path)
+            typer.echo(
+                f"Checkpoint #{checkpoint.id} · {checkpoint.health} · {checkpoint.last_seen_at}"
+            )
+        else:
+            data = encode_snapshot(capture(path))
+            with output.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(data)
+            Console().print(Text(f"Snapshot written to {_display_path(str(output))}."))
+    except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+        _snapshot_error(error)
+
+
+def _snapshot_error(error: Exception) -> None:
+    Console(stderr=True).print(
+        Text(f"repodoctor: {_display_path(str(error))}", style="red")
+    )
+    raise typer.Exit(2) from None
+
+
+@app.command()
+def history(
+    path: ProjectPath = Path("."),
+    before: Annotated[
+        int | None,
+        typer.Option(
+            min=1,
+            max=environment_history.MAX_ID,
+            help="List checkpoints older than this ID",
+        ),
+    ] = None,
+    keep: Annotated[
+        int | None,
+        typer.Option(
+            min=1,
+            max=environment_history.MAX_RETENTION,
+            help="Keep at most this many checkpoints and prune older entries",
+        ),
+    ] = None,
+    delete_id: Annotated[
+        int | None,
+        typer.Option(
+            "--delete",
+            min=1,
+            max=environment_history.MAX_ID,
+            help="Delete one checkpoint by ID",
+        ),
+    ] = None,
+    clear: Annotated[
+        bool, typer.Option(help="Delete all checkpoints for this checkout")
+    ] = False,
+    export: Annotated[
+        Path | None, typer.Option(help="Write sanitized history to a new JSON file")
+    ] = None,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Confirm deletion or a retention change")
+    ] = False,
+) -> None:
+    """List and manage the environment checkpoints for a checkout."""
+    operations = (
+        before is not None,
+        keep is not None,
+        delete_id is not None,
+        clear,
+        export is not None,
+    )
+    if sum(operations) > 1:
+        raise typer.BadParameter("Select one history operation.")
+    if yes and keep is None and delete_id is None and not clear:
+        raise typer.BadParameter("--yes requires --keep, --delete, or --clear.")
+    try:
+        root = validate_root(path)
+        if keep is not None:
+            if yes or typer.confirm(
+                f"Keep the newest {keep} checkpoints and prune any older ones?",
+                default=False,
+            ):
+                environment_history.set_retention(root, keep)
+                typer.echo(f"Retention set to {keep} checkpoints.")
+            return
+        if delete_id is not None or clear:
+            target = (
+                f"checkpoint #{delete_id}"
+                if delete_id is not None
+                else "all checkpoints for this checkout"
+            )
+            if yes or typer.confirm(f"Delete {target}?", default=False):
+                count = environment_history.delete(root, delete_id)
+                typer.echo(f"Deleted {count} checkpoint(s).")
+            return
+        if export is not None:
+            with export.open("x", encoding="utf-8", newline="\n") as stream:
+                environment_history.export_history(root, stream)
+            Console().print(Text(f"History exported to {_display_path(str(export))}."))
+            return
+        page = environment_history.timeline(root, before=before)
+    except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+        _snapshot_error(error)
+        return
+    console = Console()
+    if page.entries:
+        table = Table(
+            "ID",
+            "Captured (UTC)",
+            "Last observed (UTC)",
+            "Commit",
+            Column("Health", no_wrap=True),
+            "Drift",
         )
-        raise typer.Exit(2) from None
-    Console().print(Text(f"Snapshot written to {_display_path(str(output))}."))
+        for entry in page.entries:
+            item = entry.checkpoint
+            status = (
+                "Healthy → failed" if entry.regression else item.health.capitalize()
+            )
+            table.add_row(
+                str(item.id),
+                item.captured_at[:19].replace("T", " "),
+                item.last_seen_at[:19].replace("T", " "),
+                item.git_commit[:12] if item.git_commit else "—",
+                Text(status, style="red" if item.health == "failed" else ""),
+                ", ".join(entry.drift) or "—",
+            )
+        console.print(table)
+        if page.next_before is not None:
+            console.print(
+                Text(f"Use --before {page.next_before} to view older checkpoints.")
+            )
+    else:
+        console.print(
+            "No checkpoints on this page. Run repodoctor snapshot to capture one."
+        )
+    console.print(Text(f"Retention: {page.retention} checkpoints."))
 
 
 @app.command()
 def diff(
-    baseline: Annotated[Path, typer.Argument(help="Baseline snapshot JSON")],
-    candidate: Annotated[Path, typer.Argument(help="Candidate snapshot JSON")],
+    baseline: Annotated[
+        Path | None, typer.Argument(help="Baseline snapshot JSON")
+    ] = None,
+    candidate: Annotated[
+        Path | None, typer.Argument(help="Candidate snapshot JSON")
+    ] = None,
     json_output: Annotated[bool, typer.Option("--json")] = False,
+    previous: Annotated[
+        bool, typer.Option(help="Compare the two most recent local checkpoints")
+    ] = False,
+    from_id: Annotated[
+        int | None, typer.Option("--from", min=1, max=environment_history.MAX_ID)
+    ] = None,
+    to_id: Annotated[
+        int | None, typer.Option("--to", min=1, max=environment_history.MAX_ID)
+    ] = None,
+    path: Annotated[
+        Path, typer.Option("--path", help="Repository for local history comparisons")
+    ] = Path("."),
 ) -> None:
-    """Compare two snapshots without probing either environment."""
-    snapshots = []
-    for name, path in (("Baseline", baseline), ("Candidate", candidate)):
-        try:
-            snapshots.append(parse_snapshot(read_file(path)))
-        except (OSError, SnapshotError) as error:
-            Console(stderr=True).print(
-                Text(f"{name}: {_display_path(str(error))}", style="red")
+    """Compare two snapshot files or two local checkpoints."""
+    historical = previous or from_id is not None or to_id is not None
+    if historical:
+        if (
+            baseline is not None
+            or candidate is not None
+            or (previous and (from_id is not None or to_id is not None))
+            or (not previous and (from_id is None or to_id is None))
+        ):
+            raise typer.BadParameter(
+                "Use two files, --previous, or both --from and --to."
             )
-            raise typer.Exit(2) from None
-    rows = compare(*snapshots)
-    if json_output:
-        typer.echo(json.dumps([asdict(row) for row in rows], indent=2))
-        return
+        try:
+            ids = (
+                (from_id, to_id) if from_id is not None and to_id is not None else None
+            )
+            comparison = environment_history.compare_checkpoints(
+                validate_root(path), ids
+            )
+        except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+            _snapshot_error(error)
+            return
+        if json_output:
+            typer.echo(json.dumps(comparison.to_dict(), indent=2))
+            return
+        typer.echo(
+            f"Checkpoint #{comparison.baseline.id} ({comparison.baseline.health}) → #{comparison.candidate.id} ({comparison.candidate.health})"
+        )
+        if comparison.regression:
+            typer.echo("Observed transition from healthy to failed.")
+        if comparison.transition.rows:
+            typer.echo(
+                "Changes in this interval can guide investigation. Timing alone does not establish the cause."
+            )
+        rows = comparison.transition.rows
+    else:
+        if baseline is None or candidate is None:
+            raise typer.BadParameter(
+                "Provide two snapshot files, --previous, or both --from and --to."
+            )
+        snapshots = []
+        for name, filename in (("Baseline", baseline), ("Candidate", candidate)):
+            try:
+                snapshots.append(parse_snapshot(read_file(filename)))
+            except (OSError, SnapshotError) as error:
+                Console(stderr=True).print(
+                    Text(f"{name}: {_display_path(str(error))}", style="red")
+                )
+                raise typer.Exit(2) from None
+        rows = compare(*snapshots)
+        if json_output:
+            typer.echo(json.dumps([asdict(row) for row in rows], indent=2))
+            return
     table = Table(
         "Relevance", "Observation", "Baseline", "Candidate", "Explanation and next step"
     )
@@ -348,6 +535,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "explain",
         "fix",
         "snapshot",
+        "history",
         "diff",
         "dashboard",
         "--help",

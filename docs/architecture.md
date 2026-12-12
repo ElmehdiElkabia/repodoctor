@@ -11,6 +11,8 @@ repodoctor/
   snapshots.py   Collect shareable environment observations
   snapshot_models.py  Versioned format and strict import validation
   snapshot_diff.py    Semantic comparison and relevance rules
+  environment_history.py  SQLite checkpoints, deduplication, and retention
+  history_analysis.py     Assessed health and checkpoint transitions
   cli.py
   api.py
 apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
@@ -37,6 +39,14 @@ checks. It exports an allowlisted observation schema without serializing
 diagnostic reports or project data. CLI and dashboard comparisons share a
 pure engine over validated snapshots. The local comparison endpoint accepts
 bounded JSON and has no dependency on the configured checkout.
+
+Environment history shares the private checkout-scoped state directory with
+Smart Repair and stores its records in a separate SQLite database. Database
+migrations and writes run in transactions. Checkpoints reference canonical
+snapshot payloads by digest, preserving commit and observation metadata
+without duplicating content. Timeline and export reads use bounded pages or
+streamed rows. The localhost API can capture and compare checkpoints, while
+retention and deletion are CLI operations.
 
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the

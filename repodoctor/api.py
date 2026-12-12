@@ -1,18 +1,20 @@
 """Local API bound to a repository selected by the operator at startup."""
 
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 
+from . import environment_history
 from .diagnostics import diagnose
 from .models import Report
 from .project import parse_json, validate_root
@@ -52,8 +54,8 @@ def create_app(path: str | Path, assets: Path | None = None) -> FastAPI:
             raise HTTPException(403, f"Cross-origin {operation} are disabled")
 
     @contextmanager
-    def scan_report(request: Request) -> Iterator[Report]:
-        verify_origin(request, "scans")
+    def local_scan(request: Request, *, operation: str) -> Iterator[None]:
+        verify_origin(request, operation)
         if (
             request.query_params
             or request.headers.get("content-length", "0") != "0"
@@ -73,9 +75,14 @@ def create_app(path: str | Path, assets: Path | None = None) -> FastAPI:
                 ) from error
             if resolved != root:
                 raise HTTPException(404, "The configured repository is unavailable")
-            yield diagnose(root)
+            yield
         finally:
             scan_lock.release()
+
+    @contextmanager
+    def scan_report(request: Request) -> Iterator[Report]:
+        with local_scan(request, operation="scans"):
+            yield diagnose(root)
 
     @app.post("/api/scan", response_model=Report)
     def scan(request: Request) -> JSONResponse:
@@ -148,6 +155,46 @@ def create_app(path: str | Path, assets: Path | None = None) -> FastAPI:
             [asdict(row) for row in compare(*snapshots)],
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/api/history")
+    def environment_timeline(
+        request: Request,
+        before: int | None = Query(None, ge=1, le=environment_history.MAX_ID),
+    ) -> JSONResponse:
+        verify_origin(request, "history requests")
+        try:
+            result = environment_history.timeline(root, before=before)
+        except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+            raise HTTPException(500, "Environment history is unavailable.") from error
+        return JSONResponse(asdict(result), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/history/capture")
+    def record_environment(request: Request) -> JSONResponse:
+        with local_scan(request, operation="history captures"):
+            try:
+                checkpoint = environment_history.capture_checkpoint(root)
+            except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+                raise HTTPException(
+                    500, "Could not record the environment checkpoint."
+                ) from error
+        return JSONResponse(asdict(checkpoint), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/history/compare")
+    def compare_history(
+        request: Request,
+        baseline: int = Query(ge=1, le=environment_history.MAX_ID),
+        candidate: int = Query(ge=1, le=environment_history.MAX_ID),
+    ) -> JSONResponse:
+        verify_origin(request, "history comparisons")
+        try:
+            result = environment_history.compare_checkpoints(
+                root, (baseline, candidate)
+            )
+        except environment_history.HistoryError as error:
+            raise HTTPException(400, str(error)) from error
+        except (OSError, RuntimeError, SnapshotError, sqlite3.Error) as error:
+            raise HTTPException(500, "Environment history is unavailable.") from error
+        return JSONResponse(result.to_dict(), headers={"Cache-Control": "no-store"})
 
     if assets is not None:
         app.mount("/", StaticFiles(directory=assets, html=True), name="dashboard")

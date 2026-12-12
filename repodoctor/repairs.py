@@ -14,6 +14,7 @@ from typing import Literal
 from uuid import uuid4
 
 from .diagnostics import diagnose
+from .local_state import StateError, state_directory
 from .models import Report
 from .project import read_file
 from .repair_plans import CONFIG_FILES, Change, PreparedEdit, prepare_edit
@@ -44,40 +45,14 @@ class RepairRun:
     warnings: int | None = None
 
 
-def _state_path(root: Path) -> Path:
-    xdg = Path(os.environ.get("XDG_STATE_HOME", ""))
-    state = (xdg if xdg.is_absolute() else Path.home() / ".local" / "state").resolve()
-    directory = state / "repodoctor" / sha256(os.fsencode(root)).hexdigest()
-    if directory.is_relative_to(root):
-        raise RepairError(
-            "Private repair history must be stored outside the repository."
-        )
-    return directory
-
-
-def _private_directory(path: Path, *, create: bool) -> None:
-    if create:
-        path.mkdir(mode=0o700, exist_ok=True)
-    info = path.lstat()
-    if (
-        not stat.S_ISDIR(info.st_mode)
-        or info.st_uid != os.getuid()
-        or info.st_mode & 0o077
-    ):
-        raise RepairError(
-            "Repair state directories must be private, owned directories."
-        )
-
-
 @contextmanager
 def _store(root: Path, *, write: bool) -> Iterator[Path]:
     if os.name != "posix":
         raise RepairError("Repair execution and history require POSIX file operations.")
-    directory = _state_path(root)
-    if write:
-        directory.parent.parent.mkdir(parents=True, exist_ok=True)
-    _private_directory(directory.parent, create=write)
-    _private_directory(directory, create=write)
+    try:
+        directory = state_directory(root, create=write)
+    except StateError as error:
+        raise RepairError(str(error)) from error
     if write:
         fd = os.open(directory / "lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         try:

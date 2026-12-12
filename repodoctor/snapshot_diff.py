@@ -16,7 +16,7 @@ _ACTIONS = {
     "Dependency": "Check the lockfile and align the direct dependency in the active environment.",
     "Service": "Verify the expected service and its local endpoint using the project's setup guide.",
     "TCP port": "Check which application owns the port and compare the intended local port configuration.",
-    "Environment variable": "Check how the required name is supplied on both machines.",
+    "Environment variable": "Check how the required name was supplied for each snapshot.",
 }
 
 
@@ -66,7 +66,7 @@ def _compare(
     elif category == "Platform":
         relevance, explanation = (
             "context",
-            "Platform differences are expected across machines and can affect native tooling.",
+            "Platform differences can affect native tooling.",
         )
     elif a is None or b is None:
         relevance, explanation = (
@@ -83,7 +83,7 @@ def _compare(
     elif (a in _BLOCKED and b in _READY) or (b in _BLOCKED and a in _READY):
         relevance, explanation = (
             "impact",
-            "A prerequisite or expected local resource was blocked on one machine and available on the other.",
+            "The prerequisite or local resource was available in one snapshot and blocked in the other.",
         )
         action = _ACTIONS[category]
     elif a == b == "available":
@@ -95,7 +95,7 @@ def _compare(
     else:
         relevance, explanation = (
             "review",
-            "The observations differ and both machines may need investigation.",
+            "The observations differ and both may need investigation.",
         )
         action = _ACTIONS[category]
     return ComparisonRow(

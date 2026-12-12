@@ -24,12 +24,13 @@ export function SiteNav() {
         </Link>
         <nav
           aria-label="Main navigation"
-          className="order-last flex w-full items-center gap-1 sm:order-none sm:w-auto"
+          className="order-last flex w-full flex-wrap items-center gap-1 sm:order-none sm:w-auto"
         >
           {[
             { href: "/", label: "Home" },
             { href: "/dashboard/", label: "Dashboard" },
             { href: "/dashboard/compare/", label: "Compare" },
+            { href: "/dashboard/history/", label: "History" },
             { href: "/docs/", label: "Docs" },
           ].map(({ href, label }) => {
             const active = path === href.replace(/\/$/, "");

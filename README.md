@@ -220,6 +220,61 @@ observations, and uncertain checks for review. OS and architecture differences
 are context. For example, a missing database variable can explain a startup
 failure, while an OS difference alone calls for no repair.
 
+## Environment Time Machine
+
+Record a snapshot while the project works and again after a change or
+failure. Use the timeline or compare retained checkpoints:
+
+```sh
+repodoctor snapshot
+repodoctor history
+repodoctor diff --previous
+repodoctor diff --from 1 --to 4
+```
+
+The **History** page in the local dashboard can record a checkpoint, page
+through older entries, and compare any pair. `diff --previous` compares the
+two most recent retained checkpoints. The existing `snapshot --output
+environment.json` command writes a portable file without adding a history
+entry. Pass a checkout path to `history` and `snapshot`, or `--path` to a
+history-backed `diff`, to work with another checkout.
+
+The SQLite database lives under `${XDG_STATE_HOME:-$HOME/.local/state}/repodoctor`,
+scoped to the resolved checkout path. Checkpoints record UTC capture and
+last-observed times and the Git HEAD commit when it can be verified. The Git
+commit describes HEAD and does not identify uncommitted edits. Repeating the
+same snapshot at the same commit updates the most recent checkpoint.
+Nonconsecutive repeats keep their place in the timeline and share the
+stored snapshot payload.
+
+The timeline classifies runtime, direct dependency, service, and configuration
+drift. Configuration uses the observed required-variable names and presence
+and the configured TCP port checks. Health describes recorded observations.
+Missing or incompatible prerequisites, occupied configured ports, and an
+unavailable Docker daemon indicate a failed checkpoint. A Compose TCP refusal
+is a failed endpoint observation, and service identity and application health
+still need verification. Insufficient or inconclusive probes yield an
+unverified checkpoint. Comparisons highlight a
+healthy-to-failed transition and explain relevant differences. Timing alone
+cannot establish the cause.
+
+History keeps the most recent 100 checkpoints by default. Set a per-checkout
+limit between 1 and 1,000, remove a checkpoint or clear the timeline, and
+export a sanitized copy:
+
+```sh
+repodoctor history --keep 50
+repodoctor history --delete 12
+repodoctor history --clear
+repodoctor history --export environment-history.json
+```
+
+Retention changes and deletions prompt before pruning unless `--yes` is
+supplied. Deleting history removes associated stored payloads once no
+checkpoint references them. Exports contain versioned snapshots and checkpoint
+metadata, with environment variable names and presence only. Captures happen
+on demand, and the timeline is for investigation.
+
 ## Architecture
 
 ```mermaid
