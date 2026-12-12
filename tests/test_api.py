@@ -96,3 +96,55 @@ async def test_api_rejects_cross_origin_and_path_selection(tmp_path: Path) -> No
         assert (await client.post("/api/scan", json={"path": "/"})).status_code == 400
         assert (await client.get("/api/scan")).status_code == 405
         assert (await client.post("/api/scan")).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_repairs_endpoint_only_previews_and_returns_history(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import os
+
+    from repodoctor.repair_plans import prepare_edit
+    from repodoctor.repairs import apply
+
+    if os.name != "posix":
+        pytest.skip("POSIX file repairs")
+    root = tmp_path / "project"
+    root.mkdir()
+    state = tmp_path / "state"
+    monkeypatch.setenv("XDG_STATE_HOME", str(state))
+    target = root / "repodoctor.toml"
+    target.write_text('docker = "false" # PRIVATE-COMMENT\n')
+    transport = httpx.ASGITransport(app=create_app(root))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost"
+    ) as client:
+        assert (
+            await client.post(
+                "/api/repairs", headers={"Origin": "http://untrusted.example"}
+            )
+        ).status_code == 403
+        assert (
+            await client.post("/api/repairs", json={"approved": True})
+        ).status_code == 400
+        response = await client.post("/api/repairs")
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["history"] == []
+        proposed = response.json()["actions"][0]
+        assert proposed["changes"] == [
+            {"line": 1, "before": 'docker = "false"', "after": "docker = false"}
+        ]
+        assert "PRIVATE-COMMENT" not in response.text
+        assert not state.exists()
+
+        edit = prepare_edit(diagnose(root))
+        assert edit
+        applied, _ = apply(root, edit, approved=True)
+        result = (await client.post("/api/repairs")).json()
+        assert result["history"][0]["id"] == applied.id
+        assert result["history"][0]["status"] == "applied"
+        assert result["history"][0]["errors"] == 0
+        assert "backup_digest" not in result["history"][0]
+        assert "PRIVATE-COMMENT" not in json.dumps(result)

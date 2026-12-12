@@ -26,13 +26,13 @@ _CHECK_IDS = {
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
-def read_file(path: Path) -> bytes:
+def read_file(path: Path, *, dir_fd: int | None = None) -> bytes:
     """Read a bounded regular file without opening pipes or following links."""
-    if not stat.S_ISREG(path.lstat().st_mode):
+    if not stat.S_ISREG(os.stat(path, dir_fd=dir_fd, follow_symlinks=False).st_mode):
         raise OSError("Not a regular file")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     flags |= getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
+    with os.fdopen(os.open(path, flags, dir_fd=dir_fd), "rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise OSError("Not a regular file")
         data = stream.read(_MAX_FILE_BYTES + 1)

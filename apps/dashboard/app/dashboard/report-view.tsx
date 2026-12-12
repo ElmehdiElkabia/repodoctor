@@ -24,6 +24,7 @@ import {
   type Report,
 } from "@/lib/report";
 import { cn } from "@/lib/utils";
+import { RepairView } from "./repair-view";
 import { RootCauseExplorer } from "./root-cause-explorer";
 
 const results = {
@@ -265,6 +266,7 @@ export function Dashboard() {
               );
             })}
           </dl>
+          <RepairView key={scanCount} root={report.root} />
           {report.root_cause_analysis && (
             <RootCauseExplorer key={scanCount} report={report} analysis={report.root_cause_analysis} />
           )}

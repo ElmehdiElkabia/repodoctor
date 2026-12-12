@@ -7,6 +7,8 @@ repodoctor/
   models.py     Typed findings and reports shared by CLI and API
   diagnostics.py
   root_causes.py  Rule-based analysis of checks and declared prerequisites
+  repair_plans.py Verified repair rules and sanitized previews
+  repairs.py     Approved file edits, backups, rollback, and history
   cli.py
   api.py
 apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
@@ -25,6 +27,13 @@ The root-cause analyzer consumes check statuses, finding indexes, and configured
 prerequisite links. Iterative traversal follows observed failures and tracks
 visited nodes so cycles terminate. The analyzer shares its ranked hypotheses and
 dependency links with the CLI and dashboard through the report model.
+
+Repair planning uses current diagnostic findings and orders manual actions
+using the root-cause report. The CLI handles consent. The executor validates
+the approved snapshot against a fresh scan, journals the backup before an
+atomic file replacement, and records the follow-up scan outcome. The local
+API exposes read-only previews and execution summaries. Backup contents stay
+in private local state.
 
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the

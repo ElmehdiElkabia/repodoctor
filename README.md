@@ -157,3 +157,48 @@ reachable failures ranked first and check IDs breaking ties. Each JSON
 hypothesis includes the original check ID and observation, an explanation,
 potentially affected check IDs, indexes into `findings`, and next steps.
 All observations remain available in the original `checks` and `findings`.
+
+## Smart Repair Mode
+
+From the repository root, preview a repair plan before approving a change:
+
+```sh
+repodoctor fix --dry-run
+repodoctor fix --interactive
+repodoctor fix --history
+repodoctor fix --rollback RUN_ID
+```
+
+You can also pass the repository path as an argument. Bare `repodoctor fix`
+defaults to dry-run. The plan lists the finding, purpose, risk, prerequisites,
+affected file, and exact command or manual action. Supported edits include a
+line-numbered before-and-after preview. Interactive apply and rollback both
+prompt with a default of No. RepoDoctor scans again after each execution
+attempt and reports the resulting errors and warnings.
+
+The executable allowlist covers two low-risk conversions in the active
+RepoDoctor configuration file (`repodoctor.toml` or `[tool.repodoctor]` in
+`pyproject.toml`):
+
+| Verified finding | Supported edit |
+| --- | --- |
+| `invalid-ports` | Convert quoted decimal TCP ports in a single-line array to integers if the entire resulting array is valid. |
+| `invalid-docker-setting` | Convert the quoted strings `"true"` and `"false"` to TOML booleans. |
+
+RepoDoctor checks that each edit changes only the intended TOML values and
+revalidates the finding and file after approval. Ambiguous formatting and
+other findings receive manual guidance. Repair actions edit configuration
+directly without invoking a shell. Software installation and process
+termination are manual.
+
+On POSIX systems, approved edits keep a byte-for-byte backup and an execution
+record in a private, per-repository directory under
+`${XDG_STATE_HOME:-$HOME/.local/state}/repodoctor`. Keep this directory private
+because backups can contain configuration data. Rollback uses the run ID and
+checks that the file still matches the repaired version before restoring it.
+Windows supports plan review and manual guidance.
+
+In the local dashboard, run a scan and select **Load repair plan**. The
+read-only `POST /api/repairs` endpoint returns a fresh plan and execution
+history for the repository selected at startup. Use **Refresh repairs**
+after applying or rolling back in the CLI.

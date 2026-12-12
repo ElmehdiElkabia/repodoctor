@@ -15,6 +15,8 @@ from rich.text import Text
 from .diagnostics import diagnose
 from .models import Report
 from .project import validate_root
+from .repair_plans import Change, build_plan, prepare_edit
+from .repairs import RepairRun, apply, history, rollback, rollback_preview
 
 app = typer.Typer(
     no_args_is_help=True, add_completion=False, pretty_exceptions_show_locals=False
@@ -145,6 +147,116 @@ def explain(
     _scan(path, as_json=json_output, explain=True)
 
 
+def _preview(console: Console, changes: Sequence[Change]) -> None:
+    for change in changes:
+        console.print(Text(f"  Line {change.line}", style="dim"))
+        console.print(Text(f"  - {change.before}", style="red"))
+        console.print(Text(f"  + {change.after}", style="green"))
+
+
+def _repair_result(console: Console, run: RepairRun) -> None:
+    summary = f"{run.timestamp} · {run.id} · {run.status} · {run.path}"
+    console.print(Text(summary, style="bold"))
+    console.print(Text(run.message))
+    if run.errors is not None:
+        console.print(
+            Text(f"Rescan found {run.errors} error(s) and {run.warnings} warning(s).")
+        )
+    if run.operation == "apply" and run.status in {"applied", "pending"}:
+        console.print(Text(f"Rollback command: repodoctor fix --rollback {run.id}"))
+
+
+@app.command()
+def fix(
+    path: ProjectPath = Path("."),
+    dry_run: Annotated[
+        bool, typer.Option(help="Preview the plan without changing files")
+    ] = False,
+    interactive: Annotated[
+        bool, typer.Option(help="Prompt before applying an allowlisted repair")
+    ] = False,
+    show_history: Annotated[
+        bool, typer.Option("--history", help="Show saved repair results")
+    ] = False,
+    rollback_id: Annotated[
+        str | None,
+        typer.Option(
+            "--rollback", help="Preview and approve restoring a repair backup"
+        ),
+    ] = None,
+) -> None:
+    """Plan, approve, or roll back a repair. Defaults to a dry run."""
+    if sum((dry_run, interactive, show_history, rollback_id is not None)) > 1:
+        raise typer.BadParameter(
+            "Choose one of --dry-run, --interactive, --history, or --rollback."
+        )
+    console = Console()
+    try:
+        root = validate_root(path)
+        if show_history:
+            runs = history(root)
+            for previous in runs:
+                _repair_result(console, previous)
+            if not runs:
+                console.print("No repair executions recorded.")
+            return
+        if rollback_id is not None:
+            previous = rollback_preview(root, rollback_id)
+            console.print(Text(f"Restore backup for {previous.path}"))
+            console.print("Risk: low. The current file must match the applied repair.")
+            console.print(Text(f"Command: repodoctor fix --rollback {rollback_id}"))
+            _preview(
+                console,
+                [
+                    Change(item.line, item.after, item.before)
+                    for item in previous.changes
+                ],
+            )
+            if not typer.confirm("Restore this backup?", default=False):
+                console.print("Rollback declined.")
+                return
+            run, report = rollback(root, rollback_id, approved=True)
+        else:
+            report = diagnose(root)
+            edit = prepare_edit(report)
+            plan = build_plan(report, edit)
+            console.print(
+                Text(f"Repair plan for {_display_path(str(root))}", style="bold")
+            )
+            if not plan:
+                console.print("No repair actions available.")
+            for action in plan:
+                console.print(Text(f"{action.path} · {action.risk}", style="bold"))
+                console.print(Text(action.purpose))
+                for index in action.finding_indexes:
+                    console.print(Text(f"  Finding: {report.findings[index].message}"))
+                for prerequisite in action.prerequisites:
+                    console.print(Text(f"  Prerequisite: {prerequisite}"))
+                if action.command:
+                    console.print(Text(f"  Command: {action.command}"))
+                else:
+                    console.print("  Manual action")
+                _preview(console, action.changes)
+            if not interactive or edit is None:
+                return
+            if not typer.confirm(
+                f"Apply the previewed edit to {edit.action.path}?", default=False
+            ):
+                console.print("Repair declined.")
+                return
+            run, report = apply(root, edit, approved=True)
+        _repair_result(console, run)
+        if report is not None:
+            _render(report, explain=False)
+    except (OSError, RuntimeError, ValueError) as error:
+        Console(stderr=True).print(
+            Text(f"repodoctor: {_display_path(str(error))}", style="red")
+        )
+        raise typer.Exit(2) from None
+    if run.status == "failed" or report is None:
+        raise typer.Exit(1)
+
+
 @app.command()
 def dashboard(
     path: ProjectPath = Path("."),
@@ -195,7 +307,14 @@ def dashboard(
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     # Support the original "repodoctor [PATH] [--json]" invocation.
-    if not args or args[0] not in {"scan", "explain", "dashboard", "--help", "-h"}:
+    if not args or args[0] not in {
+        "scan",
+        "explain",
+        "fix",
+        "dashboard",
+        "--help",
+        "-h",
+    }:
         args.insert(0, "scan")
     if args == ["-h"]:
         args = ["--help"]
