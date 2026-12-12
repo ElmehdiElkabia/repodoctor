@@ -6,6 +6,7 @@ repodoctor/
   project.py    Repository metadata and diagnostic configuration
   models.py     Typed findings and reports shared by CLI and API
   diagnostics.py
+  root_causes.py  Rule-based analysis of checks and declared prerequisites
   cli.py
   api.py
 apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
@@ -19,6 +20,11 @@ and recommended action. Typer and Rich render the report at the terminal.
 FastAPI returns the same data for the dashboard. Consumers can key on the
 finding code when displaying or grouping results. `checks` records the status
 of each applicable check and indexes into the existing `findings` array.
+
+The root-cause analyzer consumes check statuses, finding indexes, and configured
+prerequisite links. Iterative traversal follows observed failures and tracks
+visited nodes so cycles terminate. The analyzer shares its ranked hypotheses and
+dependency links with the CLI and dashboard through the report model.
 
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the
@@ -38,6 +44,8 @@ dashboard requests a scan only from a localhost origin after a user action.
   lookup trusts the operator's absolute PATH entries outside the selected
   repository. Docker uses the default local endpoint. Report messages omit
   raw manifest parse failures and command output.
+- Configured service probes connect only to IPv4 loopback using bounded timeouts
+  and send no application data.
 - Environment diagnostics use names from template files and look for matching
   names in the current environment or `.env`. They discard the file values
   and report missing names only. Repair steps describe actions for the

@@ -65,6 +65,17 @@ async def test_api_report_and_dashboard_assets(
     assert sorted(
         index for check in checks.values() for index in check["finding_indexes"]
     ) == list(range(len(report["findings"])))
+    hypotheses = report["root_cause_analysis"]["hypotheses"]
+    assert [item["check_id"] for item in hypotheses] == [
+        "environment",
+        "python-source",
+        "python-runtime",
+    ]
+    assert [item["observation"] for item in hypotheses] == [
+        "failed",
+        "failed",
+        "warning",
+    ]
     assert "private-example" not in json.dumps(report)
 
 

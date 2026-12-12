@@ -24,6 +24,7 @@ import {
   type Report,
 } from "@/lib/report";
 import { cn } from "@/lib/utils";
+import { RootCauseExplorer } from "./root-cause-explorer";
 
 const results = {
   passed: { label: "Passed", icon: CircleCheck, color: "text-primary" },
@@ -125,6 +126,7 @@ function CheckRow({ check, report }: { check: CheckResult; report: Report }) {
 export function Dashboard() {
   const local = useSyncExternalStore(subscribe, isLoopback, serverSnapshot);
   const [report, setReport] = useState<Report>();
+  const [scanCount, setScanCount] = useState(0);
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -135,6 +137,7 @@ export function Dashboard() {
     setError("");
     try {
       setReport(await scan());
+      setScanCount((count) => count + 1);
       setFilter("all");
     } catch (failure) {
       setError(
@@ -262,6 +265,9 @@ export function Dashboard() {
               );
             })}
           </dl>
+          {report.root_cause_analysis && (
+            <RootCauseExplorer key={scanCount} report={report} analysis={report.root_cause_analysis} />
+          )}
           <section
             aria-labelledby="results-heading"
             aria-busy={loading}

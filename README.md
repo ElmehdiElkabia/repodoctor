@@ -106,3 +106,54 @@ port findings reflect the state at scan time.
 See the [architecture notes](docs/architecture.md) for the scan boundary and
 module layout, the [roadmap](ROADMAP.md) for planned improvements, and the
 [MIT license](LICENSE) for usage terms.
+
+## Root Cause Explorer
+
+Run `repodoctor explain .` or scan from the local dashboard to see ranked
+hypotheses, the findings behind them, and recommended next steps. Select a
+dashboard hypothesis to highlight its check and potentially affected checks in
+the dependency graph. Both `repodoctor scan . --json` and
+`repodoctor explain . --json` include `root_cause_analysis`, as do the API
+response and dashboard export.
+
+Declare prerequisites explicitly in `repodoctor.toml` at the repository root:
+
+```toml
+[services]
+PostgreSQL = 5432
+backend = 8000
+frontend = 3000
+
+[dependencies]
+"service:backend" = ["service:PostgreSQL"]
+"service:frontend" = ["service:backend"]
+```
+
+In `pyproject.toml`, use `[tool.repodoctor.services]` and
+`[tool.repodoctor.dependencies]`. Each dependency table key is a dependent
+check ID and its value is an array of prerequisite check IDs. Use
+`service:<name>` for a configured service or one of `metadata`,
+`python-runtime`, `python-dependencies`, `python-source`, `node-runtime`,
+`node-dependencies`, `environment`, `ports`, and `docker`. Links appear when
+both checks run. With no configured links, failures are evaluated independently.
+
+Configure up to 16 services using integer ports from 1 to 65535. Names start
+with an ASCII letter and may contain up to 40 ASCII letters, digits,
+underscores, or hyphens in total. Each probe attempts a TCP connection to
+`127.0.0.1` with a 250 ms timeout and sends no application data. A refusal
+records a failed check. A timeout or other socket error records a warning.
+Successful connections establish TCP reachability only.
+
+If all three example probes are refused, the explorer ranks PostgreSQL first
+because the declared links lead from its failed check to the failed backend
+and frontend checks. Service identity, application health, and the reason for
+each downstream refusal still require verification.
+
+The analysis follows chains of failed checks and stops at passing, warning,
+or absent checks. Independent failures remain candidates. A failed cycle
+without another failed prerequisite retains its members as candidates because
+their ordering is unknown. Failed candidates rank before warnings, with more
+reachable failures ranked first and check IDs breaking ties. Each JSON
+hypothesis includes the original check ID and observation, an explanation,
+potentially affected check IDs, indexes into `findings`, and next steps.
+All observations remain available in the original `checks` and `findings`.

@@ -2,14 +2,27 @@
 
 import json
 import os
+import re
 import stat
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .models import Finding, ProjectKind
+from .models import Dependency, Finding, ProjectKind
 
+_SERVICE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,39}")
+_CHECK_IDS = {
+    "metadata",
+    "python-runtime",
+    "python-dependencies",
+    "python-source",
+    "node-runtime",
+    "node-dependencies",
+    "environment",
+    "ports",
+    "docker",
+}
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
@@ -44,6 +57,9 @@ class Project:
     findings: list[Finding] = field(default_factory=list)
     ports: tuple[int, ...] = ()
     docker: bool = False
+    config_path: str = "pyproject.toml"
+    services: dict[str, int] = field(default_factory=dict)
+    dependencies: tuple[Dependency, ...] = ()
 
     def has_file(self, name: str) -> bool:
         path = self.root / name
@@ -130,6 +146,7 @@ def load_project(root: Path) -> Project:
     config_path = (
         "repodoctor.toml" if project.has_file("repodoctor.toml") else "pyproject.toml"
     )
+    project.config_path = config_path
     config = (
         _load_manifest(project, config_path)
         if config_path == "repodoctor.toml"
@@ -188,4 +205,62 @@ def load_project(root: Path) -> Project:
             )
         )
     )
+    _load_graph(project, config)
     return project
+
+
+def _load_graph(project: Project, config: dict[str, Any]) -> None:
+    services = config.get("services", {})
+    if (
+        isinstance(services, dict)
+        and len(services) <= 16
+        and all(
+            _SERVICE_NAME.fullmatch(name) and type(port) is int and 1 <= port <= 65535
+            for name, port in services.items()
+        )
+    ):
+        project.services = dict(sorted(services.items()))
+    else:
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-services",
+                "Expected up to 16 named local TCP services",
+                project.config_path,
+                recommendation="Use a services table mapping service names to integer ports from 1 to 65535.",
+            )
+        )
+
+    check_ids = _CHECK_IDS | {f"service:{name}" for name in project.services}
+    dependencies = config.get("dependencies", {})
+    if (
+        isinstance(dependencies, dict)
+        and dependencies.keys() <= check_ids
+        and all(
+            isinstance(prerequisites, list)
+            and len(prerequisites) <= len(check_ids)
+            and all(
+                isinstance(item, str) and item in check_ids for item in prerequisites
+            )
+            for prerequisites in dependencies.values()
+        )
+    ):
+        project.dependencies = tuple(
+            sorted(
+                {
+                    Dependency(prerequisite, dependent)
+                    for dependent, prerequisites in dependencies.items()
+                    for prerequisite in prerequisites
+                }
+            )
+        )
+    else:
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-dependency-graph",
+                "Expected a dependency table mapping known check IDs to prerequisite check IDs",
+                project.config_path,
+                recommendation="Use diagnostic check IDs or service:<name> for configured services.",
+            )
+        )

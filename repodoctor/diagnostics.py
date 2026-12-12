@@ -3,10 +3,11 @@
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from .checks import environments, node
+from .checks import environments, node, services
 from .checks import python as python_checks
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
 from .project import Project, load_project, validate_root
+from .root_causes import analyze
 
 __all__ = ["Finding", "Report", "Severity", "diagnose"]
 
@@ -68,6 +69,11 @@ def diagnose(path: str | Path = ".") -> Report:
     if project.docker:
         run("docker", "Docker availability", environments.check_docker)
 
+    for name, port in project.services.items():
+        start = len(findings)
+        findings.extend(services.check_service(name, port, project.config_path))
+        record(f"service:{name}", name, start)
+
     start = len(findings)
     files_checked = python_checks.check_source(project.root, findings)
     if not project.kinds or "python" in project.kinds:
@@ -91,4 +97,5 @@ def diagnose(path: str | Path = ".") -> Report:
         tuple(findings),
         tuple(project.kinds),
         tuple(checks),
+        analyze(checks, findings, project.dependencies),
     )

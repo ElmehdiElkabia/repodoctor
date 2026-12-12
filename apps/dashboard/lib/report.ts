@@ -16,12 +16,27 @@ export type CheckResult = {
   finding_indexes: number[];
 };
 
+export type Hypothesis = {
+  check_id: string;
+  observation: "failed" | "warning";
+  explanation: string;
+  affected_check_ids: string[];
+  evidence_indexes: number[];
+  next_steps: string[];
+};
+
+export type RootCauseAnalysis = {
+  dependencies: { prerequisite: string; dependent: string }[];
+  hypotheses: Hypothesis[];
+};
+
 export type Report = {
   root: string;
   projects: ("python" | "node")[];
   files_checked: number;
   findings: Finding[];
   checks: CheckResult[];
+  root_cause_analysis?: RootCauseAnalysis;
 };
 
 export async function scan(): Promise<Report> {
