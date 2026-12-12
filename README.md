@@ -176,6 +176,50 @@ read-only `POST /api/repairs` endpoint returns a fresh plan and execution
 history for the repository selected at startup. Use **Refresh repairs**
 after applying or rolling back in the CLI.
 
+## Works on My Machine Mode
+
+From the same project revision on both machines, export snapshots and compare
+them. Use the working machine as the baseline when available.
+
+```sh
+repodoctor snapshot --output environment-a.json
+repodoctor snapshot --output environment-b.json
+repodoctor diff environment-a.json environment-b.json
+```
+
+Pass a project directory to `snapshot` to scan it instead of the current
+directory. The output path must be new. Use `diff --json` for structured
+results, including matching observations. In the local dashboard, open
+**Compare** and choose the two JSON files for a side-by-side view. The
+loopback API validates both files and compares them in memory without
+probing either machine.
+
+Schema version 1 includes the normalized operating system and architecture,
+applicable Python and Node.js runtime versions, direct dependency versions
+and availability, Docker daemon availability where applicable, explicitly
+configured TCP port bind status, and required environment variable names
+and presence. Python dependency markers are evaluated for the machine
+creating the snapshot. Node.js dependency versions come from package manifests
+within the scanned checkout, with unverified entries marked unknown.
+
+For Compose services, the snapshot checks up to 16 distinct eligible
+published TCP ports on IPv4 loopback. A listener shows endpoint reachability
+only. The snapshot cannot establish which process owns the listener or
+whether the application is healthy. Internal, UDP, and non-loopback-only
+service endpoints are unverified.
+
+Snapshots contain environment variable names and presence only. They omit
+environment values, paths, hostnames, manifest contents, and version build
+or local identifiers. Names can still reveal project details and merit review
+before sharing. The importer requires UTF-8 JSON, a supported schema version,
+unique keys, known fields and values, and a maximum size of 512 KiB per file.
+
+The comparison highlights a potential blocker when a resource is available
+on one machine and blocked on the other. It flags version drift, one-sided
+observations, and uncertain checks for review. OS and architecture differences
+are context. For example, a missing database variable can explain a startup
+failure, while an OS difference alone calls for no repair.
+
 ## Architecture
 
 ```mermaid

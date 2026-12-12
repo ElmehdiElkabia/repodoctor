@@ -43,16 +43,25 @@ def _env_names(
     return names
 
 
-def check_env(project: Project) -> Iterator[Finding]:
+def required_environment(project: Project) -> dict[str, str]:
     required: dict[str, str] = {}
     for filename in ENV_TEMPLATES:
         for name in sorted(
             _env_names(project, filename, require_assignment=False) or ()
         ):
             required.setdefault(name, filename)
+    return required
+
+
+def local_environment_names(project: Project) -> set[str] | None:
+    return _env_names(project, ".env", require_assignment=True)
+
+
+def check_env(project: Project) -> Iterator[Finding]:
+    required = required_environment(project)
     if not required:
         return
-    available = _env_names(project, ".env", require_assignment=True)
+    available = local_environment_names(project)
     if available is None:
         return
     for name, filename in required.items():

@@ -182,3 +182,49 @@ async def test_repairs_endpoint_only_previews_and_returns_history(
         assert result["history"][0]["errors"] == 0
         assert "backup_digest" not in result["history"][0]
         assert "PRIVATE-COMMENT" not in json.dumps(result)
+
+
+@pytest.mark.anyio
+async def test_snapshot_comparison_accepts_only_valid_same_origin_snapshots(
+    tmp_path: Path,
+) -> None:
+    from repodoctor.snapshot_models import Platform, Snapshot
+    from repodoctor.snapshots import encode_snapshot
+
+    baseline = encode_snapshot(
+        Snapshot(
+            Platform("linux", "x86_64"), {}, {}, {}, {}, {"DATABASE_URL": "present"}
+        )
+    )
+    candidate = encode_snapshot(
+        Snapshot(
+            Platform("darwin", "arm64"), {}, {}, {}, {}, {"DATABASE_URL": "missing"}
+        )
+    )
+    transport = httpx.ASGITransport(app=create_app(tmp_path))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost"
+    ) as client:
+        route = "/api/snapshots/compare"
+        files = {"baseline": baseline, "candidate": candidate}
+        assert (
+            await client.post(
+                route, json=files, headers={"Origin": "https://example.com"}
+            )
+        ).status_code == 403
+        response = await client.post(route, json=files)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()[0]["name"] == "DATABASE_URL"
+        assert response.json()[0]["relevance"] == "impact"
+        bad = await client.post(
+            route, json={**files, "candidate": '{"PASSWORD":"private"}'}
+        )
+        assert bad.status_code == 400
+        assert "Candidate" in bad.json()["detail"]
+        assert "private" not in bad.text
+        assert (
+            await client.post(
+                route, json={**files, "candidate": "x" * (2 * 1024 * 1024 + 100)}
+            )
+        ).status_code == 413

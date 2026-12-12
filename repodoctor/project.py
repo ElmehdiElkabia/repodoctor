@@ -93,17 +93,21 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError("Invalid JSON constant")
 
 
+def parse_json(data: bytes | str) -> Any:
+    return json.loads(
+        data,
+        object_pairs_hook=_unique_json_object,
+        parse_constant=_reject_json_constant,
+    )
+
+
 def _load_manifest(project: Project, filename: str) -> dict[str, Any]:
     try:
         data = read_file(project.root / filename)
         parsed = (
             tomllib.loads(data.decode("utf-8"))
             if filename.endswith(".toml")
-            else json.loads(
-                data,
-                object_pairs_hook=_unique_json_object,
-                parse_constant=_reject_json_constant,
-            )
+            else parse_json(data)
         )
         if not isinstance(parsed, dict):
             raise TypeError("Manifest root must be an object")

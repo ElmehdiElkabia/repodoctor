@@ -8,6 +8,9 @@ repodoctor/
   diagnostics.py
   repair_plans.py Verified repair rules and sanitized previews
   repairs.py     Approved file edits, backups, rollback, and history
+  snapshots.py   Collect shareable environment observations
+  snapshot_models.py  Versioned format and strict import validation
+  snapshot_diff.py    Semantic comparison and relevance rules
   cli.py
   api.py
 apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
@@ -28,6 +31,12 @@ the approved snapshot against a fresh scan, journals the backup before an
 atomic file replacement, and records the follow-up scan outcome. The local
 API exposes read-only previews and execution summaries. Backup contents stay
 in private local state.
+
+Snapshot capture reuses local runtime, manifest, environment, and port
+checks. It exports an allowlisted observation schema without serializing
+diagnostic reports or project data. CLI and dashboard comparisons share a
+pure engine over validated snapshots. The local comparison endpoint accepts
+bounded JSON and has no dependency on the configured checkout.
 
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the

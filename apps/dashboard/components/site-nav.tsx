@@ -29,6 +29,7 @@ export function SiteNav() {
           {[
             { href: "/", label: "Home" },
             { href: "/dashboard/", label: "Dashboard" },
+            { href: "/dashboard/compare/", label: "Compare" },
             { href: "/docs/", label: "Docs" },
           ].map(({ href, label }) => {
             const active = path === href.replace(/\/$/, "");

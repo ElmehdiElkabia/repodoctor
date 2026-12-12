@@ -83,7 +83,12 @@ def installed_distributions() -> dict[str, str]:
     return installed
 
 
-def check_dependencies(project: Project) -> Iterator[Finding]:
+def check_dependencies(
+    project: Project,
+    *,
+    versions: dict[str, str | None] | None = None,
+    incompatible: set[str] | None = None,
+) -> Iterator[Finding]:
     declared = project.python.get("dependencies", [])
     invalid = not isinstance(declared, list)
     requirements = (
@@ -113,6 +118,8 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
         name = canonicalize_name(requirement.name)
         project.python_dependencies.setdefault(name, filename)
         current = installed.get(name)
+        if versions is not None:
+            versions[name] = current
         if current is None:
             yield Finding(
                 "error",
@@ -131,6 +138,8 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
             except InvalidVersion:
                 compatible = False
             if not compatible:
+                if incompatible is not None:
+                    incompatible.add(name)
                 yield Finding(
                     "error",
                     "python-dependency-version",

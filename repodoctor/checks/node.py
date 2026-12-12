@@ -15,10 +15,18 @@ _PACKAGE_NAME = re.compile(
 )
 
 
-def check_runtime(project: Project) -> Iterator[Finding]:
+def runtime_version(project: Project) -> str | None:
     tool = executable("node", project.root)
     version = probe(tool, "--version") if tool else None
-    if not version or not _NODE_VERSION.fullmatch(version):
+    return version if version and _NODE_VERSION.fullmatch(version) else None
+
+
+def check_runtime(project: Project) -> Iterator[Finding]:
+    yield from check_runtime_version(project, runtime_version(project))
+
+
+def check_runtime_version(project: Project, version: str | None) -> Iterator[Finding]:
+    if version is None:
         yield Finding(
             "error",
             "node-unavailable",
@@ -68,7 +76,7 @@ def _invalid_range(filename: str) -> Finding:
     )
 
 
-def check_dependencies(project: Project) -> Iterator[Finding]:
+def declared_dependencies(project: Project) -> tuple[set[str], bool]:
     names: set[str] = set()
     invalid = False
     for section in ("dependencies", "devDependencies"):
@@ -81,6 +89,14 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
                 names.add(name)
             else:
                 invalid = True
+    optional = project.node.get("optionalDependencies")
+    if isinstance(optional, dict):
+        names.difference_update(optional)
+    return names, invalid
+
+
+def check_dependencies(project: Project) -> Iterator[Finding]:
+    names, invalid = declared_dependencies(project)
     if invalid:
         yield Finding(
             "error",
@@ -89,9 +105,6 @@ def check_dependencies(project: Project) -> Iterator[Finding]:
             "package.json",
             recommendation="Use an object mapping valid npm package names to version strings.",
         )
-    optional = project.node.get("optionalDependencies")
-    if isinstance(optional, dict):
-        names.difference_update(optional)
     if not names:
         return
     if project.has_file(".pnp.cjs") or project.has_file(".pnp.js"):

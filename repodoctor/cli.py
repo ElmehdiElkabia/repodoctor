@@ -3,6 +3,7 @@
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
@@ -14,9 +15,12 @@ from rich.text import Text
 
 from .diagnostics import diagnose
 from .models import Report
-from .project import validate_root
+from .project import read_file, validate_root
 from .repair_plans import Change, build_plan, prepare_edit
 from .repairs import RepairRun, apply, history, rollback, rollback_preview
+from .snapshot_diff import compare
+from .snapshot_models import SnapshotError, parse_snapshot
+from .snapshots import capture, encode_snapshot
 
 app = typer.Typer(
     no_args_is_help=True, add_completion=False, pretty_exceptions_show_locals=False
@@ -222,6 +226,74 @@ def fix(
 
 
 @app.command()
+def snapshot(
+    path: ProjectPath = Path("."),
+    output: Annotated[
+        Path, typer.Option("--output", "-o", help="Create a new snapshot JSON file")
+    ] = Path("environment.json"),
+) -> None:
+    """Export a sanitized environment snapshot."""
+    try:
+        data = encode_snapshot(capture(path))
+        with output.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(data)
+    except (OSError, RuntimeError, SnapshotError) as error:
+        Console(stderr=True).print(
+            Text(f"repodoctor: {_display_path(str(error))}", style="red")
+        )
+        raise typer.Exit(2) from None
+    Console().print(Text(f"Snapshot written to {_display_path(str(output))}."))
+
+
+@app.command()
+def diff(
+    baseline: Annotated[Path, typer.Argument(help="Baseline snapshot JSON")],
+    candidate: Annotated[Path, typer.Argument(help="Candidate snapshot JSON")],
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Compare two snapshots without probing either environment."""
+    snapshots = []
+    for name, path in (("Baseline", baseline), ("Candidate", candidate)):
+        try:
+            snapshots.append(parse_snapshot(read_file(path)))
+        except (OSError, SnapshotError) as error:
+            Console(stderr=True).print(
+                Text(f"{name}: {_display_path(str(error))}", style="red")
+            )
+            raise typer.Exit(2) from None
+    rows = compare(*snapshots)
+    if json_output:
+        typer.echo(json.dumps([asdict(row) for row in rows], indent=2))
+        return
+    table = Table(
+        "Relevance", "Observation", "Baseline", "Candidate", "Explanation and next step"
+    )
+    for row in rows:
+        if row.relevance != "same":
+            detail = row.explanation
+            if row.action:
+                detail += f"\n{row.action}"
+            table.add_row(
+                Text(
+                    {
+                        "impact": "Potential impact",
+                        "review": "Review",
+                        "context": "Context",
+                    }[row.relevance]
+                ),
+                Text(f"{row.category} · {row.name}"),
+                Text(row.baseline),
+                Text(row.candidate),
+                Text(detail),
+            )
+    console = Console()
+    if table.row_count:
+        console.print(table)
+    else:
+        console.print("The snapshots contain no differing observations.")
+
+
+@app.command()
 def dashboard(
     path: ProjectPath = Path("."),
     port: Annotated[
@@ -275,6 +347,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "scan",
         "explain",
         "fix",
+        "snapshot",
+        "diff",
         "dashboard",
         "--help",
         "-h",

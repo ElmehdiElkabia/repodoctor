@@ -20,6 +20,7 @@ class Port:
     target: int
     published: int | None
     protocol: str
+    ipv4_loopback: bool = True
 
 
 @dataclass(frozen=True)
@@ -71,15 +72,22 @@ def _ports(entries: list[object], exposed: bool = False) -> Iterator[Port]:
                 continue
             target = _port_number(parts[-1])
             raw_host = parts[-2] if len(parts) > 1 else None
+            bind_address: object = parts[0] if len(parts) == 3 else None
             protocol = protocol or "tcp"
         elif isinstance(entry, dict) and not exposed:
             target = _port_number(entry.get("target"))
             raw_host = entry.get("published")
+            bind_address = entry.get("host_ip")
             protocol = entry.get("protocol", "tcp")
         else:
             continue
         if target is not None and protocol in ("tcp", "udp"):
-            yield Port(target, _port_number(raw_host), protocol)
+            yield Port(
+                target,
+                _port_number(raw_host),
+                protocol,
+                bind_address in (None, "", "0.0.0.0", "127.0.0.1"),
+            )
 
 
 def read_compose(project: Project) -> Compose | None:
