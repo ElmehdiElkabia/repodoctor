@@ -8,14 +8,14 @@ import { LiveStatus } from "@/components/live-status";
 import { Button } from "@/components/ui/button";
 import { isRecord } from "@/lib/utils";
 
-type HealthCard = {
+export type HealthCard = {
   card: { status: "healthy" | "warnings" | "failing"; summary: string };
   svg: string;
   badge: string;
   markdown: string;
 };
 
-function isHealthCard(value: unknown): value is HealthCard {
+export function isHealthCard(value: unknown): value is HealthCard {
   return (
     isRecord(value) &&
     isRecord(value.card) &&
@@ -42,8 +42,8 @@ function download(content: string, filename: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function HealthCardView() {
-  const [health, setHealth] = useState<HealthCard>();
+export function HealthCardView({ preset }: { preset?: HealthCard } = {}) {
+  const [health, setHealth] = useState<HealthCard | undefined>(preset);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -86,9 +86,11 @@ export function HealthCardView() {
           <HeartPulse size={19} aria-hidden className="text-primary" /> Health
           card
         </h2>
-        <Button variant="outline" disabled={loading} onClick={create}>
-          {loading ? "Scanning…" : health ? "Refresh card" : "Create health card"}
-        </Button>
+        {!preset && (
+          <Button variant="outline" disabled={loading} onClick={create}>
+            {loading ? "Scanning…" : health ? "Refresh card" : "Create health card"}
+          </Button>
+        )}
       </div>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         Share setup health in a README or pull request. Cards contain overall

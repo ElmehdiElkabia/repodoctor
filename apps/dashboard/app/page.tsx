@@ -64,13 +64,13 @@ export default function Home() {
                 Get started <ArrowRight aria-hidden />
               </Link>
               <Link
-                href="/dashboard/"
+                href="/demo/"
                 className={buttonVariants({
                   variant: "outline",
                   size: "large",
                 })}
               >
-                Open dashboard
+                Explore the demo
               </Link>
             </div>
           </div>

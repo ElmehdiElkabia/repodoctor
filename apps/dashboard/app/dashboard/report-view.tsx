@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { CommandBlock, CopyButton } from "@/components/copy-button";
 import { LiveStatus } from "@/components/live-status";
@@ -25,6 +25,7 @@ import {
   type CheckStatus,
   type Report,
 } from "@/lib/report";
+import type { DemoSample } from "@/lib/demo";
 import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
 import { HealthCardView } from "./health-card-view";
@@ -141,9 +142,20 @@ function CheckRow({ check, report }: { check: CheckResult; report: Report }) {
   );
 }
 
-export function Dashboard() {
+export function Dashboard({
+  sample,
+  title = "Diagnostic dashboard",
+  toolbar,
+  children,
+}: {
+  // A saved report shown without a scan, as on the public demo page.
+  sample?: DemoSample;
+  title?: string;
+  toolbar?: ReactNode;
+  children?: ReactNode;
+} = {}) {
   const local = useSyncExternalStore(subscribe, isLoopback, serverSnapshot);
-  const [report, setReport] = useState<Report>();
+  const [report, setReport] = useState<Report | undefined>(sample?.report);
   const [scanCount, setScanCount] = useState(0);
   const [view, setView] = useState<
     "results" | "map" | "causes" | "repairs" | "onboarding" | "health"
@@ -154,7 +166,7 @@ export function Dashboard() {
   const [error, setError] = useState("");
 
   async function runScan() {
-    if (!isLoopback()) return;
+    if (sample || !isLoopback()) return;
     setLoading(true);
     setError("");
     try {
@@ -182,7 +194,7 @@ export function Dashboard() {
     report?.findings.filter((finding) => finding.severity === "error").length ?? 0;
   const announcement = loading
     ? "Checking the repository and local environment…"
-    : error
+    : error || sample
       ? ""
       : report
         ? `Scan complete: ${errorCount} ${errorCount === 1 ? "error" : "errors"} and ${report.findings.length - errorCount} ${report.findings.length - errorCount === 1 ? "warning" : "warnings"}.`
@@ -194,7 +206,7 @@ export function Dashboard() {
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0 max-w-full">
           <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">
-            Diagnostic dashboard
+            {title}
           </h1>
           {report ? (
             <p className="mt-3 flex items-start gap-2 font-mono text-xs wrap-anywhere text-muted-foreground">
@@ -207,23 +219,26 @@ export function Dashboard() {
             </p>
           )}
         </div>
-        {local && (
+        {(local || sample) && (
           <div className="flex flex-wrap gap-2">
             {report && (
               <Button variant="outline" onClick={() => downloadReport(report)}>
                 <Download aria-hidden /> Export JSON
               </Button>
             )}
-            <Button disabled={loading} onClick={runScan}>
-              <RefreshCw
-                aria-hidden
-                className={loading ? "motion-safe:animate-spin" : undefined}
-              />
-              {loading ? "Scanning…" : report ? "Rescan" : "Run scan"}
-            </Button>
+            {!sample && (
+              <Button disabled={loading} onClick={runScan}>
+                <RefreshCw
+                  aria-hidden
+                  className={loading ? "motion-safe:animate-spin" : undefined}
+                />
+                {loading ? "Scanning…" : report ? "Rescan" : "Run scan"}
+              </Button>
+            )}
           </div>
         )}
       </div>
+      {toolbar}
       {error && (
         <p
           role="alert"
@@ -233,7 +248,7 @@ export function Dashboard() {
           {report ? " Showing the last successful scan." : ""}
         </p>
       )}
-      {!local ? (
+      {!local && !sample ? (
         <Card className="mt-8 max-w-xl p-5 sm:p-7">
           <Terminal size={21} className="mb-4 text-primary" aria-hidden />
           <h2 className="font-semibold">Run the dashboard locally</h2>
@@ -242,12 +257,17 @@ export function Dashboard() {
             prints.
           </p>
           <CommandBlock command="repodoctor dashboard ." />
-          <Link
-            href="/docs/#dashboard"
-            className={cn(buttonVariants({ variant: "outline" }), "mt-4")}
-          >
-            Dashboard setup
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/docs/#dashboard"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Dashboard setup
+            </Link>
+            <Link href="/demo/" className={buttonVariants({ variant: "ghost" })}>
+              Explore the demo
+            </Link>
+          </div>
         </Card>
       ) : !report ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground sm:p-7">
@@ -345,11 +365,11 @@ export function Dashboard() {
             </Button>
           </div>
           {view === "health" ? (
-            <HealthCardView key={scanCount} />
+            <HealthCardView key={scanCount} preset={sample?.health} />
           ) : view === "onboarding" ? (
             <OnboardingGuideView report={report} />
           ) : view === "repairs" ? (
-            <RepairView key={scanCount} root={report.root} />
+            <RepairView key={scanCount} root={report.root} preset={sample?.repairs} />
           ) : view === "map" ? (
             <DependencyMapView
               report={report}
@@ -413,6 +433,7 @@ export function Dashboard() {
           )}
         </>
       )}
+      {children}
     </main>
   );
 }

@@ -59,6 +59,19 @@ test("every dashboard view meets WCAG 2.2 AA", async ({ page }) => {
   await expectAccessible(page, "health card");
 });
 
+test("the public demo meets WCAG 2.2 AA in every view", async ({ page }) => {
+  await page.goto("/demo/");
+  await expect(page.getByRole("heading", { name: "Sample data" })).toBeVisible();
+  await expectAccessible(page, "demo results");
+  for (const view of ["Dependency map", "Root Cause Explorer", "Smart Repair", "Onboarding", "Health card"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    if (view === "Dependency map") await expect(page.locator(".react-flow__node").first()).toBeVisible();
+    await expectAccessible(page, `demo ${view}`);
+  }
+  await page.getByRole("button", { name: "Node.js onboarding" }).click();
+  await expectAccessible(page, "demo second sample");
+});
+
 test("history and comparison pages meet WCAG 2.2 AA", async ({ page }) => {
   const checkpoint = (id: number, health: string) => ({
     id, captured_at: `2025-03-0${id}T12:00:00Z`, last_seen_at: `2025-03-0${id}T12:00:00Z`,

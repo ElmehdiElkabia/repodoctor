@@ -44,7 +44,7 @@ function isFinding(value: unknown): value is Finding {
   );
 }
 
-function isReport(value: unknown): value is Report {
+export function isReport(value: unknown): value is Report {
   if (!isRecord(value)) return false;
   const { root, projects, files_checked, findings, checks, dependency_map } =
     value;

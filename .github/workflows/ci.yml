@@ -52,7 +52,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
-      - run: test -f out/index.html && test -f out/dashboard/index.html && test -f out/docs/index.html
+      - run: test -f out/index.html && test -f out/dashboard/index.html && test -f out/docs/index.html && test -f out/demo/index.html
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
