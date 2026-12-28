@@ -13,7 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import TextIO
 
-from .checks.tools import executable, probe
+from .git_files import head_commit
 from .history_analysis import Health, Transition, analyze_transition, health
 from .local_state import state_directory
 from .project import validate_root
@@ -214,12 +214,8 @@ def _read_checkpoint(row: sqlite3.Row) -> tuple[Checkpoint, Snapshot]:
 
 
 def _git_commit(root: Path) -> str | None:
-    git = executable("git", root)
-    value = (
-        probe(git, "-C", str(root), "rev-parse", "--verify", "HEAD^{commit}")
-        if git
-        else None
-    )
+    # Read Git's files rather than running Git in the scanned checkout.
+    value = head_commit(root)
     return value if value and _COMMIT.fullmatch(value) else None
 
 

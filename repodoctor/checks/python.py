@@ -21,7 +21,7 @@ from packaging.version import InvalidVersion, Version
 from ..models import Finding
 from ..project import Project, read_file
 
-_EXCLUDED_DIRECTORIES = {"__pycache__", "build", "dist", "node_modules", "venv"}
+EXCLUDED_DIRECTORIES = {"__pycache__", "build", "dist", "node_modules", "venv"}
 _MAX_SCAN_ENTRIES = 50_000
 _MAX_SOURCE_BYTES = 64 * 1024 * 1024
 _PYTHON_PIN = re.compile(r"\d+(?:\.\d+){0,2}")
@@ -182,7 +182,7 @@ def _source_files(root: Path, findings: list[Finding]) -> Iterator[Path]:
                 if entry.is_dir(follow_symlinks=False):
                     if (
                         not entry.name.startswith(".")
-                        and entry.name not in _EXCLUDED_DIRECTORIES
+                        and entry.name not in EXCLUDED_DIRECTORIES
                         and not (path / "pyvenv.cfg").is_file()
                     ):
                         children.append(path)

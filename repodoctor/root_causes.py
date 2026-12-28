@@ -9,7 +9,16 @@ from .graph_models import Confidence, DependencyMap, GraphEdge
 from .models import Finding
 
 _MAX_HYPOTHESES = 40
-_INFORMATIONAL_CODES = {"no-python-files", "missing-metadata"}
+# Security findings matter, but they do not explain why a project fails to start.
+_INFORMATIONAL_CODES = {
+    "no-python-files",
+    "missing-metadata",
+    "exposed-secret",
+    "tracked-secret-file",
+    "exposed-data-service",
+    "git-index-unverified",
+    "security-scan-limited",
+}
 
 
 @dataclass(frozen=True)

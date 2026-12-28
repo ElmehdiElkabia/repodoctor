@@ -130,7 +130,8 @@ def test_invalid_compose_yields_a_traceable_warning(
     assert len(findings) == 1
     assert findings[0].path == "compose.yaml"
     assert not report.dependency_map.nodes
-    assert report.checks[-1].id == "dependency-map"
+    check = next(check for check in report.checks if check.id == "dependency-map")
+    assert check.finding_indexes == (report.findings.index(findings[0]),)
 
 
 def test_service_limit_keeps_edges_referentially_valid(tmp_path: Path) -> None:

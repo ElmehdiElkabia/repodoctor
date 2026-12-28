@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowLeftRight, FileJson } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-import { ComparisonResults, type ComparisonRow } from "@/components/comparison-results";
+import { ComparisonResults, summarizeComparison, type ComparisonRow } from "@/components/comparison-results";
+import { LiveStatus } from "@/components/live-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +82,7 @@ export function SnapshotComparison() {
                 type="file"
                 accept=".json,application/json"
                 onChange={(event) => selectFile(side, event.target.files?.[0])}
-                className="block w-full min-w-0 rounded-md text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="block w-full min-w-0 rounded-md text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 required
               />
             </label>
@@ -91,6 +92,11 @@ export function SnapshotComparison() {
           <ArrowLeftRight aria-hidden /> {loading ? "Comparing…" : "Compare snapshots"}
         </Button>
       </form>
+      <LiveStatus
+        message={
+          loading ? "Comparing snapshots…" : rows ? `Comparison ready: ${summarizeComparison(rows)}` : ""
+        }
+      />
       {error && <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
       {rows && <ComparisonResults rows={rows} />}
     </main>

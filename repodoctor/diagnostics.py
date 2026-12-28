@@ -1,12 +1,16 @@
 """Run static project checks and collect a single diagnostic report."""
 
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 
-from .checks import environments, node
+from . import labs, plugins
+from .checks import environments, node, security
 from .checks import python as python_checks
+from .compose import read_compose
 from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
+from .onboarding import build_guide
 from .project import Project, load_project, validate_root
 from .root_causes import analyze
 
@@ -94,9 +98,24 @@ def diagnose(path: str | Path = ".") -> Report:
     if files_checked or len(findings) > start:
         record("python-source", "Python source", start)
     start = len(findings)
-    dependency_map = discover(project, checks, port_findings)
+    compose = read_compose(project)
+    dependency_map = discover(project, checks, port_findings, compose)
     if len(findings) > start:
         record("dependency-map", "Dependency map", start)
+    if project.security:
+        run(
+            "security",
+            "Security",
+            lambda project: security.check_security(project, compose),
+        )
+    loaded, problems = plugins.load(project)
+    if project.plugins:
+        start = len(findings)
+        findings.extend(problems)
+        record("plugins", "Plugins", start)
+    for name, plugin in loaded:
+        run(f"plugin:{name}", plugin.title, partial(plugins.run, name, plugin))
+    lab_results = labs.run(project)
     return Report(
         project.root,
         files_checked,
@@ -105,4 +124,6 @@ def diagnose(path: str | Path = ".") -> Report:
         tuple(checks),
         dependency_map,
         analyze(findings, dependency_map),
+        build_guide(project, findings, checks, compose),
+        lab_results,
     )

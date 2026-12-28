@@ -12,6 +12,8 @@ dist/
 node_modules/
 .next/
 out/
+# Dashboard export bundled into the wheel at build time.
+repodoctor/_dashboard/
 *.tsbuildinfo
 .pytest_cache/
 .mypy_cache/
@@ -19,3 +21,4 @@ out/
 next-env.d.ts
 test-results/
 playwright-report/
+*.vsix

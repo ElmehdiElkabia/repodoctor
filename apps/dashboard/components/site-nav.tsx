@@ -28,6 +28,7 @@ export function SiteNav() {
         >
           {[
             { href: "/", label: "Home" },
+            { href: "/demo/", label: "Demo" },
             { href: "/dashboard/", label: "Dashboard" },
             { href: "/dashboard/compare/", label: "Compare" },
             { href: "/dashboard/history/", label: "History" },

@@ -13,7 +13,7 @@ Fork and clone the repository, then create a branch from `main`. Use Python
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev,dashboard]'
+python -m pip install -e '.[dev,dashboard,mcp,tui]'
 ```
 
 On Windows PowerShell, use `py -3 -m venv .venv` and
@@ -23,7 +23,10 @@ On Windows PowerShell, use `py -3 -m venv .venv` and
 
 Keep new diagnostic checks in `repodoctor/checks/`. Treat repository contents
 as data, preserve stable finding codes, and use synthetic fixtures. When
-changing the report shape, update the CLI, API, and dashboard expectations.
+changing the report shape, update the CLI, API, and dashboard expectations,
+and regenerate the demo samples with
+`python apps/dashboard/scripts/generate_demo_data.py`; `tests/test_demo_data.py`
+fails until you do.
 The [architecture notes](docs/architecture.md) explain those boundaries.
 
 ```sh
@@ -44,6 +47,23 @@ npm --prefix apps/dashboard run build
 npm --prefix apps/dashboard exec -- playwright install chromium
 REPODOCTOR_PYTHON="$PWD/.venv/bin/python" npm --prefix apps/dashboard run test:e2e
 ```
+
+For VS Code extension changes, run its type check and tests. Setting
+`REPODOCTOR_EXECUTABLE` also checks real CLI output:
+
+```sh
+npm --prefix apps/vscode-extension ci --ignore-scripts
+npm --prefix apps/vscode-extension run typecheck
+REPODOCTOR_EXECUTABLE="$PWD/.venv/bin/repodoctor" npm --prefix apps/vscode-extension test
+```
+
+Maintainers publish releases by following [docs/releasing.md](docs/releasing.md).
+
+New checks whose behavior is still uncertain can start as a Labs
+experiment: add an `Experiment` to `repodoctor/labs.py` with tests in
+`tests/test_labs.py`, and keep its results out of `findings`. An experiment
+graduates by moving into `repodoctor/checks/` with stable codes, README
+documentation, and a changelog entry.
 
 The [demo projects](examples/README.md) are useful starting points for testing
 the installed CLI and dashboard by hand.

@@ -1,0 +1,1799 @@
+{
+  "schema_version": 1,
+  "repodoctor_version": "0.2.0",
+  "captured_on": "2026-12-28",
+  "platform": {
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "samples": [
+    {
+      "id": "dependency-map",
+      "title": "Full-stack service",
+      "description": "A Next.js frontend, a Flask API, PostgreSQL, and Redis described in Compose, with dependencies not yet installed.",
+      "report": {
+        "root": "examples/dependency-map",
+        "dependency_map": {
+          "nodes": [
+            {
+              "id": "project",
+              "label": "Repository",
+              "kind": "project",
+              "evidence": {
+                "path": ".",
+                "description": "The selected repository root."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "metadata"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "framework:node:next",
+              "label": "Next.js",
+              "kind": "frontend",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of next."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "node-runtime",
+                "node-dependencies"
+              ],
+              "finding_indexes": [
+                3,
+                4
+              ]
+            },
+            {
+              "id": "framework:node:react",
+              "label": "React",
+              "kind": "frontend",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of react."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "node-runtime",
+                "node-dependencies"
+              ],
+              "finding_indexes": [
+                3,
+                4
+              ]
+            },
+            {
+              "id": "framework:python:flask",
+              "label": "Flask",
+              "kind": "backend",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Direct declaration of flask."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "python-runtime",
+                "python-dependencies",
+                "python-source"
+              ],
+              "finding_indexes": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "id": "port:tcp:18080",
+              "label": "Host TCP 18080",
+              "kind": "port",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 18080 is configured for a local bind check."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "ports"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "port:tcp:15432",
+              "label": "Host TCP 15432",
+              "kind": "port",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 15432 is configured for a local bind check."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "ports"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "docker",
+              "label": "Local Docker",
+              "kind": "docker",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Docker configuration discovered for this repository."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "docker"
+              ],
+              "finding_indexes": [
+                5
+              ]
+            },
+            {
+              "id": "service:web",
+              "label": "web",
+              "kind": "service",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Service declared in Docker Compose."
+              },
+              "technology": null,
+              "state": "unknown",
+              "check_ids": [],
+              "finding_indexes": []
+            },
+            {
+              "id": "service:api",
+              "label": "api",
+              "kind": "service",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Service declared in Docker Compose."
+              },
+              "technology": null,
+              "state": "unknown",
+              "check_ids": [],
+              "finding_indexes": []
+            },
+            {
+              "id": "service:db",
+              "label": "db",
+              "kind": "database",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose service uses a recognized PostgreSQL image."
+              },
+              "technology": "PostgreSQL",
+              "state": "unknown",
+              "check_ids": [],
+              "finding_indexes": []
+            },
+            {
+              "id": "service:cache",
+              "label": "cache",
+              "kind": "cache",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose service uses a recognized Redis image."
+              },
+              "technology": "Redis",
+              "state": "unknown",
+              "check_ids": [],
+              "finding_indexes": []
+            },
+            {
+              "id": "service:cache:port:tcp:6379",
+              "label": "Container TCP 6379",
+              "kind": "port",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Declares container TCP port 6379."
+              },
+              "technology": null,
+              "state": "unknown",
+              "check_ids": [],
+              "finding_indexes": []
+            }
+          ],
+          "edges": [
+            {
+              "id": "project>framework:node:next:Declares framework",
+              "source": "project",
+              "target": "framework:node:next",
+              "label": "Declares framework",
+              "confidence": "verified",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of next."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>framework:node:react:Declares framework",
+              "source": "project",
+              "target": "framework:node:react",
+              "label": "Declares framework",
+              "confidence": "verified",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of react."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>framework:python:flask:Declares framework",
+              "source": "project",
+              "target": "framework:python:flask",
+              "label": "Declares framework",
+              "confidence": "verified",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Direct declaration of flask."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>port:tcp:18080:Checks port",
+              "source": "project",
+              "target": "port:tcp:18080",
+              "label": "Checks port",
+              "confidence": "verified",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 18080 is configured for a local bind check."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>port:tcp:15432:Checks port",
+              "source": "project",
+              "target": "port:tcp:15432",
+              "label": "Checks port",
+              "confidence": "verified",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 15432 is configured for a local bind check."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>docker:Configures Docker",
+              "source": "project",
+              "target": "docker",
+              "label": "Configures Docker",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Docker configuration discovered for this repository."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "docker>service:web:Defines service",
+              "source": "docker",
+              "target": "service:web",
+              "label": "Defines service",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose services entry."
+              },
+              "relationship": "docker_host"
+            },
+            {
+              "id": "docker>service:api:Defines service",
+              "source": "docker",
+              "target": "service:api",
+              "label": "Defines service",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose services entry."
+              },
+              "relationship": "docker_host"
+            },
+            {
+              "id": "service:api>project:Builds workspace",
+              "source": "service:api",
+              "target": "project",
+              "label": "Builds workspace",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Build context is the repository root."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "service:api>port:tcp:18080:Publishes 8000",
+              "source": "service:api",
+              "target": "port:tcp:18080",
+              "label": "Publishes 8000",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Maps container port 8000 to host TCP port 18080."
+              },
+              "relationship": "port_binding"
+            },
+            {
+              "id": "docker>service:db:Defines service",
+              "source": "docker",
+              "target": "service:db",
+              "label": "Defines service",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose services entry."
+              },
+              "relationship": "docker_host"
+            },
+            {
+              "id": "service:db>port:tcp:15432:Publishes 5432",
+              "source": "service:db",
+              "target": "port:tcp:15432",
+              "label": "Publishes 5432",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Maps container port 5432 to host TCP port 15432."
+              },
+              "relationship": "port_binding"
+            },
+            {
+              "id": "docker>service:cache:Defines service",
+              "source": "docker",
+              "target": "service:cache",
+              "label": "Defines service",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Compose services entry."
+              },
+              "relationship": "docker_host"
+            },
+            {
+              "id": "service:cache>service:cache:port:tcp:6379:Exposes container port",
+              "source": "service:cache",
+              "target": "service:cache:port:tcp:6379",
+              "label": "Exposes container port",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Declares container TCP port 6379."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "service:web>service:api:Depends on",
+              "source": "service:web",
+              "target": "service:api",
+              "label": "Depends on",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Explicit Compose depends_on declaration."
+              },
+              "relationship": "dependency"
+            },
+            {
+              "id": "service:api>service:db:Depends on",
+              "source": "service:api",
+              "target": "service:db",
+              "label": "Depends on",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Explicit Compose depends_on declaration."
+              },
+              "relationship": "dependency"
+            },
+            {
+              "id": "service:api>service:cache:Depends on",
+              "source": "service:api",
+              "target": "service:cache",
+              "label": "Depends on",
+              "confidence": "verified",
+              "evidence": {
+                "path": "compose.yaml",
+                "description": "Explicit Compose depends_on declaration."
+              },
+              "relationship": "dependency"
+            },
+            {
+              "id": "framework:python:flask>service:db:Likely uses",
+              "source": "framework:python:flask",
+              "target": "service:db",
+              "label": "Likely uses",
+              "confidence": "inferred",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Declared psycopg client suggests a PostgreSQL dependency."
+              },
+              "relationship": "dependency"
+            },
+            {
+              "id": "framework:python:flask>service:cache:Likely uses",
+              "source": "framework:python:flask",
+              "target": "service:cache",
+              "label": "Likely uses",
+              "confidence": "inferred",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Declared redis client suggests a Redis dependency."
+              },
+              "relationship": "dependency"
+            }
+          ],
+          "truncated": false
+        },
+        "root_causes": {
+          "hypotheses": [
+            {
+              "id": "docker:5",
+              "rule": "docker",
+              "title": "The default local Docker daemon did not respond",
+              "observation": "confirmed_failure",
+              "explanation": "The default local daemon did not respond to the scan. Compose services that depend on it may be unable to start or be managed. The map shows paths to components that could be affected if this blocker prevents startup.",
+              "finding_indexes": [
+                5
+              ],
+              "origin_component_ids": [
+                "docker"
+              ],
+              "affected": [
+                {
+                  "component_id": "service:api",
+                  "edge_ids": [
+                    "docker>service:api:Defines service"
+                  ],
+                  "confidence": "verified"
+                },
+                {
+                  "component_id": "service:cache",
+                  "edge_ids": [
+                    "docker>service:cache:Defines service"
+                  ],
+                  "confidence": "verified"
+                },
+                {
+                  "component_id": "service:db",
+                  "edge_ids": [
+                    "docker>service:db:Defines service"
+                  ],
+                  "confidence": "verified"
+                },
+                {
+                  "component_id": "service:web",
+                  "edge_ids": [
+                    "docker>service:web:Defines service"
+                  ],
+                  "confidence": "verified"
+                },
+                {
+                  "component_id": "framework:python:flask",
+                  "edge_ids": [
+                    "docker>service:cache:Defines service",
+                    "framework:python:flask>service:cache:Likely uses"
+                  ],
+                  "confidence": "inferred"
+                }
+              ],
+              "next_steps": [
+                "Start Docker and check your permissions for the default local daemon."
+              ]
+            },
+            {
+              "id": "packages:0",
+              "rule": "packages",
+              "title": "Required packages need attention",
+              "observation": "confirmed_failure",
+              "explanation": "Missing or incompatible direct dependencies can prevent applications from loading in this environment.",
+              "finding_indexes": [
+                0,
+                1,
+                2
+              ],
+              "origin_component_ids": [
+                "framework:python:flask"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Install the declared dependencies into the active Python environment."
+              ]
+            },
+            {
+              "id": "packages:3",
+              "rule": "packages",
+              "title": "Required packages need attention",
+              "observation": "confirmed_failure",
+              "explanation": "Missing or incompatible direct dependencies can prevent applications from loading in this environment.",
+              "finding_indexes": [
+                3,
+                4
+              ],
+              "origin_component_ids": [
+                "framework:node:next",
+                "framework:node:react"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Run the project's documented package manager install command in a trusted checkout."
+              ]
+            }
+          ],
+          "truncated": false
+        },
+        "onboarding": {
+          "steps": [
+            {
+              "id": "python-runtime",
+              "phase": "runtime",
+              "title": "Install a compatible Python",
+              "status": "done",
+              "detail": "Install Python >=3.11.",
+              "commands": [
+                "python --version"
+              ],
+              "sources": [
+                "pyproject.toml"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "node-runtime",
+              "phase": "runtime",
+              "title": "Install a compatible Node.js",
+              "status": "done",
+              "detail": "Install a Node.js version the project supports.",
+              "commands": [
+                "node --version"
+              ],
+              "sources": [],
+              "finding_indexes": []
+            },
+            {
+              "id": "python-dependencies",
+              "phase": "dependencies",
+              "title": "Install Python dependencies",
+              "status": "action",
+              "detail": "Create a virtual environment and install the declared dependencies. Run RepoDoctor inside that environment to verify the installed packages.",
+              "commands": [
+                "python -m venv .venv",
+                "source .venv/bin/activate",
+                "python -m pip install -e ."
+              ],
+              "sources": [
+                "pyproject.toml"
+              ],
+              "finding_indexes": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "id": "node-dependencies",
+              "phase": "dependencies",
+              "title": "Install Node.js dependencies",
+              "status": "action",
+              "detail": "Install the declared dependencies. No lockfile was found, so versions can differ between machines.",
+              "commands": [
+                "npm install"
+              ],
+              "sources": [
+                "package.json"
+              ],
+              "finding_indexes": [
+                3,
+                4
+              ]
+            },
+            {
+              "id": "ports",
+              "phase": "configuration",
+              "title": "Free the configured TCP ports",
+              "status": "done",
+              "detail": "Stop other programs that use TCP ports 18080, 15432.",
+              "commands": [],
+              "sources": [
+                "repodoctor.toml"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "services",
+              "phase": "services",
+              "title": "Start Docker and project services",
+              "status": "action",
+              "detail": "Start the local Docker daemon. Docker Compose defines these services: web, api, db, cache.",
+              "commands": [
+                "docker version",
+                "docker compose up -d"
+              ],
+              "sources": [
+                "Dockerfile",
+                "compose.yaml"
+              ],
+              "finding_indexes": [
+                5
+              ]
+            },
+            {
+              "id": "verify",
+              "phase": "verification",
+              "title": "Verify the setup",
+              "status": "review",
+              "detail": "Run the project's own checks, then scan again to confirm that no blockers remain.",
+              "commands": [
+                "repodoctor scan ."
+              ],
+              "sources": [],
+              "finding_indexes": []
+            }
+          ]
+        },
+        "projects": [
+          "python",
+          "node"
+        ],
+        "files_checked": 1,
+        "findings": [
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency flask is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency psycopg is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency redis is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency next is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency react is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "docker-unavailable",
+            "message": "The default local Docker daemon did not respond",
+            "path": ".",
+            "line": null,
+            "recommendation": "Start Docker and check your permissions for the default local daemon."
+          }
+        ],
+        "checks": [
+          {
+            "id": "metadata",
+            "title": "Project metadata",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "python-runtime",
+            "title": "Python runtime",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "python-dependencies",
+            "title": "Python dependencies",
+            "status": "failed",
+            "finding_indexes": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "id": "node-runtime",
+            "title": "Node.js runtime",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "node-dependencies",
+            "title": "Node.js dependencies",
+            "status": "failed",
+            "finding_indexes": [
+              3,
+              4
+            ]
+          },
+          {
+            "id": "ports",
+            "title": "Local TCP ports",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "docker",
+            "title": "Docker availability",
+            "status": "failed",
+            "finding_indexes": [
+              5
+            ]
+          },
+          {
+            "id": "python-source",
+            "title": "Python source",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "security",
+            "title": "Security",
+            "status": "passed",
+            "finding_indexes": []
+          }
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
+      },
+      "repairs": {
+        "findings": [
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency flask is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency psycopg is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency redis is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency next is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency react is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "docker-unavailable",
+            "message": "The default local Docker daemon did not respond",
+            "path": ".",
+            "line": null,
+            "recommendation": "Start Docker and check your permissions for the default local daemon."
+          }
+        ],
+        "actions": [
+          {
+            "path": ".",
+            "purpose": "Start Docker and check your permissions for the default local daemon.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              5
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "pyproject.toml",
+            "purpose": "Install the declared dependencies into the active Python environment.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              0
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "pyproject.toml",
+            "purpose": "Install the declared dependencies into the active Python environment.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              1
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "pyproject.toml",
+            "purpose": "Install the declared dependencies into the active Python environment.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              2
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "package.json",
+            "purpose": "Run the project's documented package manager install command in a trusted checkout.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              3
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "package.json",
+            "purpose": "Run the project's documented package manager install command in a trusted checkout.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              4
+            ],
+            "command": null,
+            "changes": []
+          }
+        ],
+        "history": []
+      },
+      "health": {
+        "card": {
+          "status": "failing",
+          "summary": "6 errors",
+          "errors": 6,
+          "warnings": 0,
+          "checks_passed": 6,
+          "checks_total": 9,
+          "checks": [
+            {
+              "title": "Project metadata",
+              "status": "passed"
+            },
+            {
+              "title": "Python runtime",
+              "status": "passed"
+            },
+            {
+              "title": "Python dependencies",
+              "status": "failed"
+            },
+            {
+              "title": "Node.js runtime",
+              "status": "passed"
+            },
+            {
+              "title": "Node.js dependencies",
+              "status": "failed"
+            },
+            {
+              "title": "Local TCP ports",
+              "status": "passed"
+            },
+            {
+              "title": "Docker availability",
+              "status": "failed"
+            },
+            {
+              "title": "Python source",
+              "status": "passed"
+            },
+            {
+              "title": "Security",
+              "status": "passed"
+            }
+          ],
+          "projects": [
+            "Python",
+            "Node.js"
+          ],
+          "scanned_on": "2026-12-28",
+          "version": "0.2.0"
+        },
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"338\" viewBox=\"0 0 480 338\" role=\"img\" aria-label=\"RepoDoctor setup health: Failing. 6 of 9 checks passed · 6 errors · 0 warnings\"><title>RepoDoctor setup health: Failing. 6 of 9 checks passed · 6 errors · 0 warnings</title><rect x=\"0.5\" y=\"0.5\" width=\"479\" height=\"337\" rx=\"8\" fill=\"#ffffff\" stroke=\"#d0d7de\"/><g font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" fill=\"#1f2328\"><text x=\"20\" y=\"32\" font-size=\"15\" font-weight=\"600\">RepoDoctor setup health</text><rect x=\"372\" y=\"16\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#cf222e\"/><text x=\"416\" y=\"32\" font-size=\"12\" font-weight=\"600\" fill=\"#ffffff\" text-anchor=\"middle\">Failing</text><text x=\"20\" y=\"60\" font-size=\"12\" fill=\"#59636e\">6 of 9 checks passed · 6 errors · 0 warnings</text><line x1=\"20\" y1=\"74\" x2=\"460\" y2=\"74\" stroke=\"#d0d7de\"/><circle cx=\"26\" cy=\"94\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"98\" font-size=\"13\">Project metadata</text><text x=\"460\" y=\"98\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"118\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"122\" font-size=\"13\">Python runtime</text><text x=\"460\" y=\"122\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"142\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"146\" font-size=\"13\">Python dependencies</text><text x=\"460\" y=\"146\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"166\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"170\" font-size=\"13\">Node.js runtime</text><text x=\"460\" y=\"170\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"190\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"194\" font-size=\"13\">Node.js dependencies</text><text x=\"460\" y=\"194\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"214\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"218\" font-size=\"13\">Local TCP ports</text><text x=\"460\" y=\"218\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"238\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"242\" font-size=\"13\">Docker availability</text><text x=\"460\" y=\"242\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"262\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"266\" font-size=\"13\">Python source</text><text x=\"460\" y=\"266\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"286\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"290\" font-size=\"13\">Security</text><text x=\"460\" y=\"290\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><text x=\"20\" y=\"322\" font-size=\"11\" fill=\"#59636e\">Python · Node.js · Scanned 2026-12-28 · RepoDoctor 0.2.0</text></g></svg>\n",
+        "badge": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"110\" height=\"20\" role=\"img\" aria-label=\"setup: 6 errors\"><title>setup: 6 errors</title><rect width=\"45\" height=\"20\" rx=\"3\" fill=\"#555\"/><rect x=\"45\" width=\"65\" height=\"20\" rx=\"3\" fill=\"#cf222e\"/><rect x=\"45\" width=\"4\" height=\"20\" fill=\"#cf222e\"/><g fill=\"#fff\" font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" font-size=\"11\"><text x=\"22.5\" y=\"14\" text-anchor=\"middle\">setup</text><text x=\"77.5\" y=\"14\" text-anchor=\"middle\">6 errors</text></g></svg>\n",
+        "markdown": "### RepoDoctor setup health: Failing\n\n6 of 9 checks passed, 6 errors, 0 warnings.\n\n| Check | Status |\n| --- | --- |\n| Project metadata | Passed |\n| Python runtime | Passed |\n| Python dependencies | Failed |\n| Node.js runtime | Passed |\n| Node.js dependencies | Failed |\n| Local TCP ports | Passed |\n| Docker availability | Failed |\n| Python source | Passed |\n| Security | Passed |\n\n<sub>Python · Node.js · scanned 2026-12-28 · RepoDoctor 0.2.0</sub>\n"
+      }
+    },
+    {
+      "id": "python-onboarding",
+      "title": "Python onboarding",
+      "description": "A new contributor's first checkout: a Python version mismatch, missing packages, and an unset environment variable.",
+      "report": {
+        "root": "examples/python-onboarding",
+        "dependency_map": {
+          "nodes": [
+            {
+              "id": "project",
+              "label": "Repository",
+              "kind": "project",
+              "evidence": {
+                "path": ".",
+                "description": "The selected repository root."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "metadata"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "framework:python:flask",
+              "label": "Flask",
+              "kind": "backend",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Direct declaration of flask."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "python-runtime",
+                "python-dependencies",
+                "python-source"
+              ],
+              "finding_indexes": [
+                0,
+                1
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "id": "project>framework:python:flask:Declares framework",
+              "source": "project",
+              "target": "framework:python:flask",
+              "label": "Declares framework",
+              "confidence": "verified",
+              "evidence": {
+                "path": "pyproject.toml",
+                "description": "Direct declaration of flask."
+              },
+              "relationship": "association"
+            }
+          ],
+          "truncated": false
+        },
+        "root_causes": {
+          "hypotheses": [
+            {
+              "id": "runtime:0",
+              "rule": "runtime",
+              "title": "Runtime prerequisite",
+              "observation": "confirmed_failure",
+              "explanation": "The observed runtime problem can prevent this project from starting with the declared interpreter.",
+              "finding_indexes": [
+                0
+              ],
+              "origin_component_ids": [
+                "framework:python:flask"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Activate the project's Python environment and run RepoDoctor with that interpreter."
+              ]
+            },
+            {
+              "id": "packages:1",
+              "rule": "packages",
+              "title": "Required packages need attention",
+              "observation": "confirmed_failure",
+              "explanation": "Missing or incompatible direct dependencies can prevent applications from loading in this environment.",
+              "finding_indexes": [
+                1
+              ],
+              "origin_component_ids": [
+                "framework:python:flask"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Install the declared dependencies into the active Python environment."
+              ]
+            },
+            {
+              "id": "environment:2",
+              "rule": "environment",
+              "title": "Environment variable REPODOCTOR_DEMO_DATABASE_URL is missing",
+              "observation": "confirmed_failure",
+              "explanation": "A required name from the environment template was absent. Review which startup command or service consumes it.",
+              "finding_indexes": [
+                2
+              ],
+              "origin_component_ids": [],
+              "affected": [],
+              "next_steps": [
+                "Set REPODOCTOR_DEMO_DATABASE_URL in your shell or local .env file using the project's setup guide."
+              ]
+            }
+          ],
+          "truncated": false
+        },
+        "onboarding": {
+          "steps": [
+            {
+              "id": "python-runtime",
+              "phase": "runtime",
+              "title": "Install a compatible Python",
+              "status": "action",
+              "detail": "Install Python <3.11.",
+              "commands": [
+                "python --version"
+              ],
+              "sources": [
+                "pyproject.toml"
+              ],
+              "finding_indexes": [
+                0
+              ]
+            },
+            {
+              "id": "python-dependencies",
+              "phase": "dependencies",
+              "title": "Install Python dependencies",
+              "status": "action",
+              "detail": "Create a virtual environment and install the declared dependencies. Run RepoDoctor inside that environment to verify the installed packages.",
+              "commands": [
+                "python -m venv .venv",
+                "source .venv/bin/activate",
+                "python -m pip install -e ."
+              ],
+              "sources": [
+                "pyproject.toml"
+              ],
+              "finding_indexes": [
+                1
+              ]
+            },
+            {
+              "id": "environment",
+              "phase": "configuration",
+              "title": "Set the required environment variables",
+              "status": "action",
+              "detail": "Set these variables in your shell or a local .env file: REPODOCTOR_DEMO_DATABASE_URL. Keep .env out of version control.",
+              "commands": [
+                "cp .env.example .env"
+              ],
+              "sources": [
+                ".env.example"
+              ],
+              "finding_indexes": [
+                2
+              ]
+            },
+            {
+              "id": "verify",
+              "phase": "verification",
+              "title": "Verify the setup",
+              "status": "review",
+              "detail": "Run the project's own checks, then scan again to confirm that no blockers remain.",
+              "commands": [
+                "repodoctor scan ."
+              ],
+              "sources": [],
+              "finding_indexes": []
+            }
+          ]
+        },
+        "projects": [
+          "python"
+        ],
+        "files_checked": 1,
+        "findings": [
+          {
+            "severity": "error",
+            "code": "python-version",
+            "message": "Python 3.13.18 does not meet the project requirement",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Activate the project's Python environment and run RepoDoctor with that interpreter."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency flask is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-env",
+            "message": "Environment variable REPODOCTOR_DEMO_DATABASE_URL is missing",
+            "path": ".env.example",
+            "line": null,
+            "recommendation": "Set REPODOCTOR_DEMO_DATABASE_URL in your shell or local .env file using the project's setup guide."
+          }
+        ],
+        "checks": [
+          {
+            "id": "metadata",
+            "title": "Project metadata",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "python-runtime",
+            "title": "Python runtime",
+            "status": "failed",
+            "finding_indexes": [
+              0
+            ]
+          },
+          {
+            "id": "python-dependencies",
+            "title": "Python dependencies",
+            "status": "failed",
+            "finding_indexes": [
+              1
+            ]
+          },
+          {
+            "id": "environment",
+            "title": "Environment variables",
+            "status": "failed",
+            "finding_indexes": [
+              2
+            ]
+          },
+          {
+            "id": "python-source",
+            "title": "Python source",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "security",
+            "title": "Security",
+            "status": "passed",
+            "finding_indexes": []
+          }
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
+      },
+      "repairs": {
+        "findings": [
+          {
+            "severity": "error",
+            "code": "python-version",
+            "message": "Python 3.13.18 does not meet the project requirement",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Activate the project's Python environment and run RepoDoctor with that interpreter."
+          },
+          {
+            "severity": "error",
+            "code": "missing-python-dependency",
+            "message": "Python dependency flask is missing",
+            "path": "pyproject.toml",
+            "line": null,
+            "recommendation": "Install the declared dependencies into the active Python environment."
+          },
+          {
+            "severity": "error",
+            "code": "missing-env",
+            "message": "Environment variable REPODOCTOR_DEMO_DATABASE_URL is missing",
+            "path": ".env.example",
+            "line": null,
+            "recommendation": "Set REPODOCTOR_DEMO_DATABASE_URL in your shell or local .env file using the project's setup guide."
+          }
+        ],
+        "actions": [
+          {
+            "path": "pyproject.toml",
+            "purpose": "Activate the project's Python environment and run RepoDoctor with that interpreter.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              0
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "pyproject.toml",
+            "purpose": "Install the declared dependencies into the active Python environment.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              1
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": ".env.example",
+            "purpose": "Set REPODOCTOR_DEMO_DATABASE_URL in your shell or local .env file using the project's setup guide.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              2
+            ],
+            "command": null,
+            "changes": []
+          }
+        ],
+        "history": []
+      },
+      "health": {
+        "card": {
+          "status": "failing",
+          "summary": "3 errors",
+          "errors": 3,
+          "warnings": 0,
+          "checks_passed": 3,
+          "checks_total": 6,
+          "checks": [
+            {
+              "title": "Project metadata",
+              "status": "passed"
+            },
+            {
+              "title": "Python runtime",
+              "status": "failed"
+            },
+            {
+              "title": "Python dependencies",
+              "status": "failed"
+            },
+            {
+              "title": "Environment variables",
+              "status": "failed"
+            },
+            {
+              "title": "Python source",
+              "status": "passed"
+            },
+            {
+              "title": "Security",
+              "status": "passed"
+            }
+          ],
+          "projects": [
+            "Python"
+          ],
+          "scanned_on": "2026-12-28",
+          "version": "0.2.0"
+        },
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"266\" viewBox=\"0 0 480 266\" role=\"img\" aria-label=\"RepoDoctor setup health: Failing. 3 of 6 checks passed · 3 errors · 0 warnings\"><title>RepoDoctor setup health: Failing. 3 of 6 checks passed · 3 errors · 0 warnings</title><rect x=\"0.5\" y=\"0.5\" width=\"479\" height=\"265\" rx=\"8\" fill=\"#ffffff\" stroke=\"#d0d7de\"/><g font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" fill=\"#1f2328\"><text x=\"20\" y=\"32\" font-size=\"15\" font-weight=\"600\">RepoDoctor setup health</text><rect x=\"372\" y=\"16\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#cf222e\"/><text x=\"416\" y=\"32\" font-size=\"12\" font-weight=\"600\" fill=\"#ffffff\" text-anchor=\"middle\">Failing</text><text x=\"20\" y=\"60\" font-size=\"12\" fill=\"#59636e\">3 of 6 checks passed · 3 errors · 0 warnings</text><line x1=\"20\" y1=\"74\" x2=\"460\" y2=\"74\" stroke=\"#d0d7de\"/><circle cx=\"26\" cy=\"94\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"98\" font-size=\"13\">Project metadata</text><text x=\"460\" y=\"98\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"118\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"122\" font-size=\"13\">Python runtime</text><text x=\"460\" y=\"122\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"142\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"146\" font-size=\"13\">Python dependencies</text><text x=\"460\" y=\"146\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"166\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"170\" font-size=\"13\">Environment variables</text><text x=\"460\" y=\"170\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"190\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"194\" font-size=\"13\">Python source</text><text x=\"460\" y=\"194\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"214\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"218\" font-size=\"13\">Security</text><text x=\"460\" y=\"218\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><text x=\"20\" y=\"250\" font-size=\"11\" fill=\"#59636e\">Python · Scanned 2026-12-28 · RepoDoctor 0.2.0</text></g></svg>\n",
+        "badge": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"110\" height=\"20\" role=\"img\" aria-label=\"setup: 3 errors\"><title>setup: 3 errors</title><rect width=\"45\" height=\"20\" rx=\"3\" fill=\"#555\"/><rect x=\"45\" width=\"65\" height=\"20\" rx=\"3\" fill=\"#cf222e\"/><rect x=\"45\" width=\"4\" height=\"20\" fill=\"#cf222e\"/><g fill=\"#fff\" font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" font-size=\"11\"><text x=\"22.5\" y=\"14\" text-anchor=\"middle\">setup</text><text x=\"77.5\" y=\"14\" text-anchor=\"middle\">3 errors</text></g></svg>\n",
+        "markdown": "### RepoDoctor setup health: Failing\n\n3 of 6 checks passed, 3 errors, 0 warnings.\n\n| Check | Status |\n| --- | --- |\n| Project metadata | Passed |\n| Python runtime | Failed |\n| Python dependencies | Failed |\n| Environment variables | Failed |\n| Python source | Passed |\n| Security | Passed |\n\n<sub>Python · scanned 2026-12-28 · RepoDoctor 0.2.0</sub>\n"
+      }
+    },
+    {
+      "id": "node-onboarding",
+      "title": "Node.js onboarding",
+      "description": "A Node.js project with an unsupported runtime, missing packages, and an unset environment variable.",
+      "report": {
+        "root": "examples/node-onboarding",
+        "dependency_map": {
+          "nodes": [
+            {
+              "id": "project",
+              "label": "Repository",
+              "kind": "project",
+              "evidence": {
+                "path": ".",
+                "description": "The selected repository root."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "metadata"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "framework:node:express",
+              "label": "Express",
+              "kind": "backend",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of express."
+              },
+              "technology": null,
+              "state": "failed",
+              "check_ids": [
+                "node-runtime",
+                "node-dependencies"
+              ],
+              "finding_indexes": [
+                0,
+                1
+              ]
+            },
+            {
+              "id": "port:tcp:45678",
+              "label": "Host TCP 45678",
+              "kind": "port",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 45678 is configured for a local bind check."
+              },
+              "technology": null,
+              "state": "healthy",
+              "check_ids": [
+                "ports"
+              ],
+              "finding_indexes": []
+            }
+          ],
+          "edges": [
+            {
+              "id": "project>framework:node:express:Declares framework",
+              "source": "project",
+              "target": "framework:node:express",
+              "label": "Declares framework",
+              "confidence": "verified",
+              "evidence": {
+                "path": "package.json",
+                "description": "Direct declaration of express."
+              },
+              "relationship": "association"
+            },
+            {
+              "id": "project>port:tcp:45678:Checks port",
+              "source": "project",
+              "target": "port:tcp:45678",
+              "label": "Checks port",
+              "confidence": "verified",
+              "evidence": {
+                "path": "repodoctor.toml",
+                "description": "TCP port 45678 is configured for a local bind check."
+              },
+              "relationship": "association"
+            }
+          ],
+          "truncated": false
+        },
+        "root_causes": {
+          "hypotheses": [
+            {
+              "id": "runtime:0",
+              "rule": "runtime",
+              "title": "Runtime prerequisite",
+              "observation": "confirmed_failure",
+              "explanation": "The observed runtime problem can prevent this project from starting with the declared interpreter.",
+              "finding_indexes": [
+                0
+              ],
+              "origin_component_ids": [
+                "framework:node:express"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Activate a Node.js release that satisfies the version declared in this file."
+              ]
+            },
+            {
+              "id": "packages:1",
+              "rule": "packages",
+              "title": "Required packages need attention",
+              "observation": "confirmed_failure",
+              "explanation": "Missing or incompatible direct dependencies can prevent applications from loading in this environment.",
+              "finding_indexes": [
+                1
+              ],
+              "origin_component_ids": [
+                "framework:node:express"
+              ],
+              "affected": [],
+              "next_steps": [
+                "Run the project's documented package manager install command in a trusted checkout."
+              ]
+            },
+            {
+              "id": "environment:2",
+              "rule": "environment",
+              "title": "Environment variable REPODOCTOR_DEMO_API_URL is missing",
+              "observation": "confirmed_failure",
+              "explanation": "A required name from the environment template was absent. Review which startup command or service consumes it.",
+              "finding_indexes": [
+                2
+              ],
+              "origin_component_ids": [],
+              "affected": [],
+              "next_steps": [
+                "Set REPODOCTOR_DEMO_API_URL in your shell or local .env file using the project's setup guide."
+              ]
+            }
+          ],
+          "truncated": false
+        },
+        "onboarding": {
+          "steps": [
+            {
+              "id": "node-runtime",
+              "phase": "runtime",
+              "title": "Install a compatible Node.js",
+              "status": "action",
+              "detail": "Install Node.js >=20 <21.",
+              "commands": [
+                "node --version"
+              ],
+              "sources": [
+                "package.json"
+              ],
+              "finding_indexes": [
+                0
+              ]
+            },
+            {
+              "id": "node-dependencies",
+              "phase": "dependencies",
+              "title": "Install Node.js dependencies",
+              "status": "action",
+              "detail": "Install the declared dependencies. No lockfile was found, so versions can differ between machines.",
+              "commands": [
+                "npm install"
+              ],
+              "sources": [
+                "package.json"
+              ],
+              "finding_indexes": [
+                1
+              ]
+            },
+            {
+              "id": "environment",
+              "phase": "configuration",
+              "title": "Set the required environment variables",
+              "status": "action",
+              "detail": "Set these variables in your shell or a local .env file: REPODOCTOR_DEMO_API_URL. Keep .env out of version control.",
+              "commands": [
+                "cp .env.example .env"
+              ],
+              "sources": [
+                ".env.example"
+              ],
+              "finding_indexes": [
+                2
+              ]
+            },
+            {
+              "id": "ports",
+              "phase": "configuration",
+              "title": "Free the configured TCP ports",
+              "status": "done",
+              "detail": "Stop other programs that use TCP port 45678.",
+              "commands": [],
+              "sources": [
+                "repodoctor.toml"
+              ],
+              "finding_indexes": []
+            },
+            {
+              "id": "verify",
+              "phase": "verification",
+              "title": "Verify the setup",
+              "status": "review",
+              "detail": "Run the project's own checks, then scan again to confirm that no blockers remain.",
+              "commands": [
+                "repodoctor scan ."
+              ],
+              "sources": [],
+              "finding_indexes": []
+            }
+          ]
+        },
+        "projects": [
+          "node"
+        ],
+        "files_checked": 0,
+        "findings": [
+          {
+            "severity": "error",
+            "code": "node-version",
+            "message": "Node.js v22.24.0 does not meet the project requirement",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Activate a Node.js release that satisfies the version declared in this file."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency express is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "missing-env",
+            "message": "Environment variable REPODOCTOR_DEMO_API_URL is missing",
+            "path": ".env.example",
+            "line": null,
+            "recommendation": "Set REPODOCTOR_DEMO_API_URL in your shell or local .env file using the project's setup guide."
+          }
+        ],
+        "checks": [
+          {
+            "id": "metadata",
+            "title": "Project metadata",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "node-runtime",
+            "title": "Node.js runtime",
+            "status": "failed",
+            "finding_indexes": [
+              0
+            ]
+          },
+          {
+            "id": "node-dependencies",
+            "title": "Node.js dependencies",
+            "status": "failed",
+            "finding_indexes": [
+              1
+            ]
+          },
+          {
+            "id": "environment",
+            "title": "Environment variables",
+            "status": "failed",
+            "finding_indexes": [
+              2
+            ]
+          },
+          {
+            "id": "ports",
+            "title": "Local TCP ports",
+            "status": "passed",
+            "finding_indexes": []
+          },
+          {
+            "id": "security",
+            "title": "Security",
+            "status": "passed",
+            "finding_indexes": []
+          }
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
+      },
+      "repairs": {
+        "findings": [
+          {
+            "severity": "error",
+            "code": "node-version",
+            "message": "Node.js v22.24.0 does not meet the project requirement",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Activate a Node.js release that satisfies the version declared in this file."
+          },
+          {
+            "severity": "error",
+            "code": "missing-node-dependency",
+            "message": "Node.js dependency express is missing",
+            "path": "package.json",
+            "line": null,
+            "recommendation": "Run the project's documented package manager install command in a trusted checkout."
+          },
+          {
+            "severity": "error",
+            "code": "missing-env",
+            "message": "Environment variable REPODOCTOR_DEMO_API_URL is missing",
+            "path": ".env.example",
+            "line": null,
+            "recommendation": "Set REPODOCTOR_DEMO_API_URL in your shell or local .env file using the project's setup guide."
+          }
+        ],
+        "actions": [
+          {
+            "path": "package.json",
+            "purpose": "Activate a Node.js release that satisfies the version declared in this file.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              0
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": "package.json",
+            "purpose": "Run the project's documented package manager install command in a trusted checkout.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              1
+            ],
+            "command": null,
+            "changes": []
+          },
+          {
+            "path": ".env.example",
+            "purpose": "Set REPODOCTOR_DEMO_API_URL in your shell or local .env file using the project's setup guide.",
+            "risk": "requires-review",
+            "prerequisites": [
+              "Verify the finding and review the project's setup instructions."
+            ],
+            "finding_indexes": [
+              2
+            ],
+            "command": null,
+            "changes": []
+          }
+        ],
+        "history": []
+      },
+      "health": {
+        "card": {
+          "status": "failing",
+          "summary": "3 errors",
+          "errors": 3,
+          "warnings": 0,
+          "checks_passed": 3,
+          "checks_total": 6,
+          "checks": [
+            {
+              "title": "Project metadata",
+              "status": "passed"
+            },
+            {
+              "title": "Node.js runtime",
+              "status": "failed"
+            },
+            {
+              "title": "Node.js dependencies",
+              "status": "failed"
+            },
+            {
+              "title": "Environment variables",
+              "status": "failed"
+            },
+            {
+              "title": "Local TCP ports",
+              "status": "passed"
+            },
+            {
+              "title": "Security",
+              "status": "passed"
+            }
+          ],
+          "projects": [
+            "Node.js"
+          ],
+          "scanned_on": "2026-12-28",
+          "version": "0.2.0"
+        },
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"266\" viewBox=\"0 0 480 266\" role=\"img\" aria-label=\"RepoDoctor setup health: Failing. 3 of 6 checks passed · 3 errors · 0 warnings\"><title>RepoDoctor setup health: Failing. 3 of 6 checks passed · 3 errors · 0 warnings</title><rect x=\"0.5\" y=\"0.5\" width=\"479\" height=\"265\" rx=\"8\" fill=\"#ffffff\" stroke=\"#d0d7de\"/><g font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" fill=\"#1f2328\"><text x=\"20\" y=\"32\" font-size=\"15\" font-weight=\"600\">RepoDoctor setup health</text><rect x=\"372\" y=\"16\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#cf222e\"/><text x=\"416\" y=\"32\" font-size=\"12\" font-weight=\"600\" fill=\"#ffffff\" text-anchor=\"middle\">Failing</text><text x=\"20\" y=\"60\" font-size=\"12\" fill=\"#59636e\">3 of 6 checks passed · 3 errors · 0 warnings</text><line x1=\"20\" y1=\"74\" x2=\"460\" y2=\"74\" stroke=\"#d0d7de\"/><circle cx=\"26\" cy=\"94\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"98\" font-size=\"13\">Project metadata</text><text x=\"460\" y=\"98\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"118\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"122\" font-size=\"13\">Node.js runtime</text><text x=\"460\" y=\"122\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"142\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"146\" font-size=\"13\">Node.js dependencies</text><text x=\"460\" y=\"146\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"166\" r=\"5\" fill=\"#cf222e\"/><text x=\"40\" y=\"170\" font-size=\"13\">Environment variables</text><text x=\"460\" y=\"170\" font-size=\"12\" fill=\"#cf222e\" text-anchor=\"end\">Failed</text><circle cx=\"26\" cy=\"190\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"194\" font-size=\"13\">Local TCP ports</text><text x=\"460\" y=\"194\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><circle cx=\"26\" cy=\"214\" r=\"5\" fill=\"#1a7f37\"/><text x=\"40\" y=\"218\" font-size=\"13\">Security</text><text x=\"460\" y=\"218\" font-size=\"12\" fill=\"#1a7f37\" text-anchor=\"end\">Passed</text><text x=\"20\" y=\"250\" font-size=\"11\" fill=\"#59636e\">Node.js · Scanned 2026-12-28 · RepoDoctor 0.2.0</text></g></svg>\n",
+        "badge": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"110\" height=\"20\" role=\"img\" aria-label=\"setup: 3 errors\"><title>setup: 3 errors</title><rect width=\"45\" height=\"20\" rx=\"3\" fill=\"#555\"/><rect x=\"45\" width=\"65\" height=\"20\" rx=\"3\" fill=\"#cf222e\"/><rect x=\"45\" width=\"4\" height=\"20\" fill=\"#cf222e\"/><g fill=\"#fff\" font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\" font-size=\"11\"><text x=\"22.5\" y=\"14\" text-anchor=\"middle\">setup</text><text x=\"77.5\" y=\"14\" text-anchor=\"middle\">3 errors</text></g></svg>\n",
+        "markdown": "### RepoDoctor setup health: Failing\n\n3 of 6 checks passed, 3 errors, 0 warnings.\n\n| Check | Status |\n| --- | --- |\n| Project metadata | Passed |\n| Node.js runtime | Failed |\n| Node.js dependencies | Failed |\n| Environment variables | Failed |\n| Local TCP ports | Passed |\n| Security | Passed |\n\n<sub>Node.js · scanned 2026-12-28 · RepoDoctor 0.2.0</sub>\n"
+      }
+    }
+  ],
+  "comparison": {
+    "example": "examples/python-onboarding",
+    "baseline": "Required environment variable names set",
+    "candidate": "The same machine without them",
+    "rows": [
+      {
+        "category": "Environment variable",
+        "name": "REPODOCTOR_DEMO_DATABASE_URL",
+        "baseline": "present",
+        "candidate": "missing",
+        "relevance": "impact",
+        "explanation": "The prerequisite or local resource was available in one snapshot and blocked in the other.",
+        "action": "Check how the required name was supplied for each snapshot."
+      },
+      {
+        "category": "Dependency",
+        "name": "python:flask",
+        "baseline": "missing",
+        "candidate": "missing",
+        "relevance": "same",
+        "explanation": "The recorded observations agree.",
+        "action": null
+      },
+      {
+        "category": "Platform",
+        "name": "Architecture",
+        "baseline": "x86_64",
+        "candidate": "x86_64",
+        "relevance": "same",
+        "explanation": "The recorded observations agree.",
+        "action": null
+      },
+      {
+        "category": "Platform",
+        "name": "Operating system",
+        "baseline": "linux",
+        "candidate": "linux",
+        "relevance": "same",
+        "explanation": "The recorded observations agree.",
+        "action": null
+      },
+      {
+        "category": "Runtime",
+        "name": "python",
+        "baseline": "3.13.18 (incompatible)",
+        "candidate": "3.13.18 (incompatible)",
+        "relevance": "same",
+        "explanation": "The recorded observations agree.",
+        "action": null
+      }
+    ]
+  }
+}

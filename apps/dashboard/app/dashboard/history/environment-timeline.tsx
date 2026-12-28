@@ -3,7 +3,8 @@
 import { ArrowLeftRight, Camera, History } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { ComparisonResults, type ComparisonRow } from "@/components/comparison-results";
+import { ComparisonResults, summarizeComparison, type ComparisonRow } from "@/components/comparison-results";
+import { LiveStatus } from "@/components/live-status";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -150,7 +151,18 @@ export function EnvironmentTimeline() {
         )}
       </div>
       {error && <p role="alert" className="mt-4 rounded-md border border-danger/30 p-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="mt-4 text-sm text-primary">{notice}</p>}
+      <LiveStatus
+        message={
+          busy === "capture"
+            ? "Recording a checkpoint…"
+            : busy === "compare"
+              ? "Comparing checkpoints…"
+              : comparison
+                ? `Comparison ready${comparison.regression ? ", healthy to failed" : ""}: ${summarizeComparison(comparison.transition.rows)}`
+                : notice
+        }
+      />
+      {notice && <p className="mt-4 text-sm text-primary">{notice}</p>}
       {!local ? (
         <p className="mt-6 rounded-xl border border-border bg-card p-5 text-sm">Open the local dashboard with <code>repodoctor dashboard .</code> to view saved checkpoints.</p>
       ) : page?.entries.length ? (

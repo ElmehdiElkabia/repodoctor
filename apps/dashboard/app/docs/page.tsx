@@ -73,12 +73,14 @@ export default function DocsPage() {
           <section id="quick-start">
             <h2>Quick start</h2>
             <p>
-              Use Python 3.11 or newer. Install from a RepoDoctor checkout, then
-              pass the directory containing the project you want to scan.
+              Use Python 3.11 or newer. Install the{" "}
+              <code className="text-foreground">repodoctor-local</code> package
+              from PyPI into a virtual environment, then pass the directory
+              containing the project you want to scan.
             </p>
             <CommandBlock
               command={
-                "git clone https://github.com/ElmehdiElkabia/repodoctor.git\ncd repodoctor\npython3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install -e .\nrepodoctor scan /path/to/project"
+                "python3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install repodoctor-local\nrepodoctor scan /path/to/project"
               }
             />
             <p className="mt-3">
@@ -126,13 +128,13 @@ export default function DocsPage() {
           <section id="dashboard">
             <h2>Local dashboard</h2>
             <p>
-              Build the frontend once from the RepoDoctor checkout with Node.js
-              22.13+ or 24+. The Python command serves the export and the API on
-              one loopback address.
+              Install the dashboard extra. The package includes the built
+              dashboard, and one command serves it and the API on a loopback
+              address.
             </p>
             <CommandBlock
               command={
-                "python -m pip install -e '.[dashboard]'\nnpm --prefix apps/dashboard ci --ignore-scripts\nnpm --prefix apps/dashboard run build\nrepodoctor dashboard /path/to/project"
+                "python -m pip install 'repodoctor-local[dashboard]'\nrepodoctor dashboard /path/to/project"
               }
             />
             <p className="mt-3">

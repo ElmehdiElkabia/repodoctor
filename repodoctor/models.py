@@ -6,6 +6,8 @@ from typing import Any, Literal
 
 from .cause_models import RootCauseAnalysis
 from .graph_models import DependencyMap
+from .lab_models import LabsReport
+from .onboarding_models import OnboardingGuide
 
 Severity = Literal["error", "warning"]
 ProjectKind = Literal["python", "node"]
@@ -27,6 +29,15 @@ class Finding:
     recommendation: str = ""
 
 
+def finding_key(finding: Finding) -> tuple[str, str, str, str]:
+    """Identify a finding across scans.
+
+    Line numbers are left out so edits above a finding do not report it as
+    resolved and reintroduced.
+    """
+    return (finding.severity, finding.code, finding.path, finding.message)
+
+
 @dataclass(frozen=True)
 class CheckResult:
     id: str
@@ -44,6 +55,9 @@ class Report:
     checks: tuple[CheckResult, ...] = ()
     dependency_map: DependencyMap = field(default_factory=DependencyMap)
     root_causes: RootCauseAnalysis = field(default_factory=RootCauseAnalysis)
+    onboarding: OnboardingGuide = field(default_factory=OnboardingGuide)
+    # Experimental results. Never counted in findings, checks, or has_errors.
+    labs: LabsReport = field(default_factory=LabsReport)
 
     @property
     def has_errors(self) -> bool:
@@ -54,6 +68,7 @@ class Report:
             "root": _json_path(str(self.root)),
             "dependency_map": self.dependency_map.to_dict(),
             "root_causes": self.root_causes.to_dict(),
+            "onboarding": self.onboarding.to_dict(),
             "projects": list(self.projects),
             "files_checked": self.files_checked,
             "findings": [
@@ -64,4 +79,5 @@ class Report:
                 {**asdict(check), "finding_indexes": list(check.finding_indexes)}
                 for check in self.checks
             ],
+            "labs": self.labs.to_dict(),
         }

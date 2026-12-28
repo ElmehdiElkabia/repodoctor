@@ -25,7 +25,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: python -m pip install -e '.[dev,dashboard]'
+      - run: python -m pip install -e '.[dev,dashboard,mcp,tui]'
       - run: python -m pytest
       - run: ruff check . --output-format=github
       - run: ruff format --check repodoctor tests examples
@@ -52,7 +52,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
-      - run: test -f out/index.html && test -f out/dashboard/index.html && test -f out/docs/index.html
+      - run: test -f out/index.html && test -f out/dashboard/index.html && test -f out/docs/index.html && test -f out/demo/index.html
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
@@ -62,16 +62,54 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
-  package:
+  vscode-extension:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/vscode-extension
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/vscode-extension/package-lock.json
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install '../..'
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: REPODOCTOR_EXECUTABLE="$(command -v repodoctor)" npm test
+      - run: npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out "$RUNNER_TEMP/repodoctor.vsix"
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Bundle the dashboard as the release build does
+        run: |
+          npm --prefix apps/dashboard ci --ignore-scripts
+          npm --prefix apps/dashboard run build
+          cp -R apps/dashboard/out repodoctor/_dashboard
       - run: python -m pip install build twine
       - run: python -m build
       - run: python -m twine check --strict dist/*
@@ -93,3 +131,9 @@ jobs:
           codes = {finding["code"] for finding in report["findings"]}
           assert {"python-version", "missing-python-dependency", "missing-env"} <= codes, codes
           PYTHON
+          cd "$(mktemp -d)"
+          "$smoke_env/bin/repodoctor" dashboard . --port 18766 &
+          server=$!
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:18766/dashboard/ -o page.html && break; sleep 1; done
+          kill "$server"
+          grep -q 'Diagnostic dashboard' page.html

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CommandBlock } from "@/components/copy-button";
+import { LiveStatus } from "@/components/live-status";
 import { Button } from "@/components/ui/button";
 import { type Finding } from "@/lib/report";
 
@@ -29,7 +30,7 @@ type RepairRun = {
   warnings: number | null;
 };
 
-type RepairOverview = {
+export type RepairOverview = {
   findings: Finding[];
   actions: RepairAction[];
   history: RepairRun[];
@@ -49,8 +50,8 @@ function ChangePreview({ changes }: { changes: Change[] }) {
   );
 }
 
-export function RepairView({ root }: { root: string }) {
-  const [overview, setOverview] = useState<RepairOverview>();
+export function RepairView({ root, preset }: { root: string; preset?: RepairOverview }) {
+  const [overview, setOverview] = useState<RepairOverview | undefined>(preset);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -73,10 +74,21 @@ export function RepairView({ root }: { root: string }) {
     <section aria-labelledby="repairs-heading" className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="repairs-heading" className="text-base font-semibold">Smart Repair</h2>
-        <Button variant="outline" disabled={loading} onClick={refresh}>
-          {loading ? "Checking…" : overview ? "Refresh repairs" : "Load repair plan"}
-        </Button>
+        {!preset && (
+          <Button variant="outline" disabled={loading} onClick={refresh}>
+            {loading ? "Checking…" : overview ? "Refresh repairs" : "Load repair plan"}
+          </Button>
+        )}
       </div>
+      <LiveStatus
+        message={
+          loading
+            ? "Loading the repair plan…"
+            : overview
+              ? `Repair plan loaded: ${overview.actions.length} ${overview.actions.length === 1 ? "action" : "actions"}.`
+              : ""
+        }
+      />
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       {overview && (
         <>
