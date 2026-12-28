@@ -8,9 +8,10 @@ rules.
 
 ## Architecture
 
-RepoDoctor is a local-first diagnostics tool. One Python engine serves four
-presentations: a Typer/Rich CLI, a FastAPI loopback API, a Next.js static
-dashboard served by that API, and a read-only stdio MCP server.
+RepoDoctor is a local-first diagnostics tool. One Python engine serves six
+presentations: a Typer/Rich CLI, an optional Textual terminal UI, a FastAPI
+loopback API, a Next.js static dashboard served by that API, a read-only
+stdio MCP server, and a VS Code extension that runs the installed CLI.
 
 | Path | Responsibility |
 | --- | --- |
@@ -32,6 +33,7 @@ dashboard served by that API, and a read-only stdio MCP server.
 | `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
 | `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
+| `apps/vscode-extension/` | VS Code extension (Feature 12): runs the installed CLI, Problems panel diagnostics; executable from user settings only |
 | `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e) |
 | `examples/` | Intentionally broken demo projects used by tests and docs |
 
@@ -76,6 +78,14 @@ NEXT_TELEMETRY_DISABLED=1 npm --prefix apps/dashboard run build
 REPODOCTOR_PYTHON="$PWD/.venv/bin/python" npm --prefix apps/dashboard run test:e2e
 ```
 
+VS Code extension (no browser or VS Code download needed):
+
+```sh
+npm --prefix apps/vscode-extension ci --ignore-scripts
+npm --prefix apps/vscode-extension run typecheck
+REPODOCTOR_EXECUTABLE="$PWD/.venv/bin/repodoctor" npm --prefix apps/vscode-extension test
+```
+
 The e2e suite starts `repodoctor dashboard` on port 18765 against
 `examples/dependency-map` and needs a built `apps/dashboard/out`. In cloud
 sessions the pinned Playwright browser may be absent; point a temporary,
@@ -84,7 +94,8 @@ uncommitted config at the pre-installed Chromium with
 
 Package build: `python -m build && python -m twine check --strict dist/*`.
 CI (`.github/workflows/ci.yml`) runs the Python matrix (3.11, 3.14), the
-dashboard checks plus e2e, and a wheel smoke test.
+dashboard checks plus e2e, the VS Code extension tests and package, and a
+wheel smoke test.
 
 ## Security requirements
 

@@ -45,6 +45,15 @@ npm --prefix apps/dashboard exec -- playwright install chromium
 REPODOCTOR_PYTHON="$PWD/.venv/bin/python" npm --prefix apps/dashboard run test:e2e
 ```
 
+For VS Code extension changes, run its type check and tests. Setting
+`REPODOCTOR_EXECUTABLE` also checks real CLI output:
+
+```sh
+npm --prefix apps/vscode-extension ci --ignore-scripts
+npm --prefix apps/vscode-extension run typecheck
+REPODOCTOR_EXECUTABLE="$PWD/.venv/bin/repodoctor" npm --prefix apps/vscode-extension test
+```
+
 The [demo projects](examples/README.md) are useful starting points for testing
 the installed CLI and dashboard by hand.
 

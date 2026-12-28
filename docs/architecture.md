@@ -55,6 +55,13 @@ file polling in worker threads, renders repository text as plain text rather
 than markup, and only previews repairs; applying them stays in
 `repodoctor fix`.
 
+The VS Code extension in `apps/vscode-extension` is another presentation
+of `repodoctor scan --json`. It runs the installed CLI without a shell, from
+the system temporary directory, with a timeout and output limit, and only in
+trusted workspaces. The executable comes from user settings only. It
+validates the report and keeps finding paths inside the workspace folder
+before creating diagnostics.
+
 Health cards reduce a report to aggregate results with fixed check labels,
 then render SVG and Markdown from that data with escaped text. The CLI, API,
 MCP server, and dashboard share the renderers; the dashboard shows the SVGs

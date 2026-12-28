@@ -1,0 +1,80 @@
+{
+  "name": "repodoctor",
+  "displayName": "RepoDoctor",
+  "description": "Show RepoDoctor setup diagnostics in the Problems panel.",
+  "version": "0.1.0",
+  "publisher": "elmehdielkabia",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ElmehdiElkabia/repodoctor.git",
+    "directory": "apps/vscode-extension"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Linters", "Other"],
+  "main": "./out/src/extension.js",
+  "activationEvents": [
+    "workspaceContains:pyproject.toml",
+    "workspaceContains:requirements.txt",
+    "workspaceContains:package.json",
+    "workspaceContains:repodoctor.toml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "RepoDoctor treats the workspace as data, but scans start only after you trust the workspace.",
+      "restrictedConfigurations": ["repodoctor.scanOnStartup", "repodoctor.scanOnSave"]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      { "command": "repodoctor.scan", "title": "Scan Workspace", "category": "RepoDoctor" },
+      { "command": "repodoctor.onboarding", "title": "Show Onboarding Guide", "category": "RepoDoctor" },
+      { "command": "repodoctor.repairs", "title": "Preview Repairs", "category": "RepoDoctor" },
+      { "command": "repodoctor.clear", "title": "Clear Diagnostics", "category": "RepoDoctor" }
+    ],
+    "configuration": {
+      "title": "RepoDoctor",
+      "properties": {
+        "repodoctor.executable": {
+          "type": "string",
+          "default": "repodoctor",
+          "scope": "machine",
+          "markdownDescription": "Path to the `repodoctor` executable. Set it in user settings; workspace settings cannot change it."
+        },
+        "repodoctor.scanOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scan workspace folders when the extension starts."
+        },
+        "repodoctor.scanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Rescan a workspace folder after a file in it is saved."
+        },
+        "repodoctor.timeoutSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "maximum": 600,
+          "scope": "machine",
+          "description": "Stop a RepoDoctor command that runs longer than this."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "tsc -p . && node --test \"out/test/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.90.0",
+    "typescript": "^5.9.0"
+  }
+}

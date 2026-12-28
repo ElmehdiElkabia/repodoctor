@@ -543,6 +543,29 @@ the MCP client passes them to its model. Some clients start servers with a
 reduced environment; set `XDG_STATE_HOME` in the client's server
 configuration if you use a custom state directory for history and repairs.
 
+## VS Code extension
+
+`apps/vscode-extension` shows RepoDoctor findings in the VS Code Problems
+panel. It runs the RepoDoctor CLI you have installed, so results match
+`repodoctor scan`. Folders are scanned at startup and one second after a
+save, and the status bar shows the error and warning count. Commands open the
+onboarding guide as Markdown and preview the repair plan; repairs are still
+applied with `repodoctor fix --interactive`.
+
+Scans run only in trusted workspaces, and a workspace's own settings cannot
+change the executable. The extension is not on the Marketplace yet. Build a
+`.vsix` package and install it with **Extensions: Install from VSIX…**:
+
+```sh
+cd apps/vscode-extension
+npm ci --ignore-scripts
+npm run compile
+npx @vscode/vsce package
+```
+
+See the [extension README](apps/vscode-extension/README.md) for settings and
+the security model.
+
 ## Plugins
 
 Add organization-specific checks with installed Python packages. A plugin

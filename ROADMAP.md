@@ -1,8 +1,8 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (202 Pytest tests and
-10 Playwright tests passing). **Done** means the feature ships in the CLI and,
+verified against the source, the CLI, and the test suites (202 Pytest tests, 10 Playwright tests, and
+16 extension tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
 not. **Not started** means no implementation exists.
@@ -30,7 +30,7 @@ not. **Not started** means no implementation exists.
 | 09 | Security Doctor | Done | `checks/security.py`: committed credential patterns, Git-tracked sensitive files read from the index without running Git, and Compose data stores published beyond loopback; `security` and `security_exclude` settings; `tests/test_security.py`. Dependency advisories are out of scope offline |
 | 10 | Automatic Onboarding Guide | Done | `onboarding.py`; `repodoctor onboard` with terminal, `--json`, and committable `--markdown` output; `onboarding` in scan JSON; dashboard **Onboarding** tab; MCP `get_onboarding_guide`; `tests/test_onboarding.py`, `onboarding.spec.ts` |
 | 11 | Interactive Terminal UI | Done | `tui.py` on Textual via the optional `[tui]` extra; `repodoctor tui` with Findings (checks, filtered findings, details), Onboarding, and Repairs preview tabs; rescan and file watching; `tests/test_tui.py`. Read-only: repairs are applied with `repodoctor fix` |
-| 12 | VS Code Extension | Not started | No extension package |
+| 12 | VS Code Extension | Done | `apps/vscode-extension`: runs the installed CLI on each trusted workspace folder, Problems panel diagnostics at file and line, rescan on save, status bar counts, onboarding and repair preview commands; user-only executable setting; Node tests with a VS Code API stand-in and real CLI output; CI packages a `.vsix`. Not published to the Marketplace; no test in a real VS Code instance |
 | 13 | Plugin System | Done | `plugins.py`: `repodoctor.checks` entry points enabled by name with `plugins` and `plugin_settings`; validated, namespaced, capped findings; `REPODOCTOR_NO_PLUGINS`; `repodoctor plugins`; example package in `examples/plugins/codeowners`; `tests/test_plugins.py`. Plugin code is not sandboxed |
 | 14 | Shareable Health Cards | Done | `health.py`; `repodoctor card` with card SVG, badge SVG, Markdown, and JSON; `POST /api/health-card`; dashboard **Health card** tab; MCP `get_health_card`; aggregates only with fixed check labels; `tests/test_health.py`, `health-card.spec.ts` |
 | 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
@@ -40,11 +40,12 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**12 — VS Code Extension.** `repodoctor scan --json`, stable finding codes,
-and the read-only MCP server already provide editor-ready data. An extension
-could run the installed CLI on the workspace, show findings in the Problems
-panel at their file and line, rescan on save, and link to onboarding and
-repair commands, without bundling a second engine.
+**18 — Final Engineering Audit.** Features 01–14 are now implemented, and the
+v0.1.0 audit in `docs/architecture.md` predates most of them. An audit of the
+full feature set would review trust boundaries across the CLI, API,
+dashboard, MCP server, plugins, terminal UI, and VS Code extension; check
+documentation against behavior; and record remaining risks before the
+remaining polish items (15–17).
 
 ## Known gaps carried forward
 
