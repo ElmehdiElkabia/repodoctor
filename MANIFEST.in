@@ -1,5 +1,5 @@
 include CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md ROADMAP.md SECURITY.md
-include docs/architecture.md docs/releases/0.1.0.md
+include docs/architecture.md docs/design-system.md docs/releases/0.1.0.md
 include examples/README.md
 include examples/python-onboarding/.env.example
 include examples/python-onboarding/app.py

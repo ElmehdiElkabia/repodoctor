@@ -106,6 +106,13 @@ available with a smaller base install and the API dependencies are optional.
 The landing page and docs can be served as static files on a public host. The
 dashboard requests a scan only from a localhost origin after a user action.
 [Next.js static export documentation](https://nextjs.org/docs/app/guides/static-exports)
+The `/demo/` page bundles saved reports of the example projects, generated
+by `apps/dashboard/scripts/generate_demo_data.py` with the engine functions
+the API uses, and renders them with the dashboard's components in a mode that
+never scans or calls the API. That keeps a public host to static files:
+nothing a visitor does reaches a RepoDoctor process. `REPODOCTOR_BASE_PATH`
+sets a subpath for hosts such as GitHub Pages; the local dashboard always
+uses the root.
 Its tokens, components, and WCAG 2.2 AA rules are in
 [design-system.md](design-system.md); `tests/accessibility.spec.ts` runs
 axe-core on every page and dashboard view in CI.

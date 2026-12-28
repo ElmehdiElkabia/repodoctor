@@ -36,6 +36,7 @@ stdio MCP server, and a VS Code extension that runs the installed CLI.
 | `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
 | `apps/vscode-extension/` | VS Code extension (Feature 12): runs the installed CLI, Problems panel diagnostics; executable from user settings only |
 | `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e); follow `docs/design-system.md` and add new views to `tests/accessibility.spec.ts` |
+| `apps/dashboard/app/demo/`, `demo/samples.json`, `scripts/generate_demo_data.py` | Public demo (Feature 16): saved example reports rendered without scans or the API; regenerate the samples when the report shape changes |
 | `examples/` | Intentionally broken demo projects used by tests and docs |
 
 See `docs/architecture.md` for trust boundaries and `ROADMAP.md` for
@@ -46,8 +47,8 @@ verified feature status.
 - Keep presentation out of the engine. Checks yield `Finding` objects with
   stable codes; the CLI, API, and dashboard render the same report shape.
 - A report shape change updates `models.py`, the CLI JSON, the API, the MCP
-  tools, the dashboard validators in `apps/dashboard/lib/`, and the tests
-  together. Report sections stay optional in the dashboard so older reports
+  tools, the dashboard validators in `apps/dashboard/lib/`, the demo samples,
+  and the tests together. Report sections stay optional in the dashboard so older reports
   still render.
 - Python is strictly typed (`mypy --strict`) and formatted with Ruff.
   Frontend code is TypeScript with ESLint.

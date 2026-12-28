@@ -18,6 +18,9 @@
   (Feature 12).
 - Add an opt-in plugin system and an example plugin (Feature 13).
 - Add shareable health cards as SVG, badge, Markdown, and JSON (Feature 14).
+- Add an interactive demo at `/demo/` with real reports of the example
+  projects, a script that regenerates them, and a manual GitHub Pages
+  workflow (Feature 16).
 - Document the design system and audit the dashboard against WCAG 2.2 AA:
   announce results to screen readers, open dependency map nodes with the
   keyboard, strengthen form field outlines, honor reduced motion everywhere,

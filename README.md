@@ -75,6 +75,26 @@ precedence. Set `docker = false` if containers are optional. The security
 check is on by default; see [Security Doctor](#security-doctor) for
 `security` and `security_exclude`.
 
+## Interactive demo
+
+The static site includes `/demo/`, which shows every dashboard view and a
+snapshot comparison for the three projects in `examples/`. Its reports are
+real RepoDoctor output saved in `apps/dashboard/demo/samples.json`, bundled
+into the page at build time. The demo runs no scans, calls no API, and works
+on any static host. After changing a report shape or an example, regenerate
+the samples. The script restarts itself with a minimal environment and
+replaces absolute paths with repository paths:
+
+```sh
+python apps/dashboard/scripts/generate_demo_data.py
+```
+
+To publish the site on GitHub Pages, set **Settings → Pages → Source** to
+**GitHub Actions**, then run the **Public demo** workflow from the Actions
+tab. For another static host, build with `REPODOCTOR_BASE_PATH=/subpath`
+when the site is not served from the domain root and upload
+`apps/dashboard/out`.
+
 ## Local dashboard
 
 Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or newer.
