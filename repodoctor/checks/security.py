@@ -6,7 +6,6 @@ module, so reports stay safe to share.
 
 import os
 import re
-import stat
 from collections.abc import Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -15,6 +14,7 @@ from itertools import islice
 from pathlib import Path, PurePosixPath
 
 from ..compose import Compose
+from ..git_files import GitFormatError, git_directory
 from ..graph import data_store
 from ..models import Finding
 from ..project import Project, read_file, resolve_relative
@@ -84,7 +84,7 @@ _REMEDIATION = (
 )
 
 
-class IndexFormatError(ValueError):
+class IndexFormatError(GitFormatError):
     """The Git index cannot be read with confidence."""
 
 
@@ -207,27 +207,9 @@ def parse_index(data: bytes) -> list[str]:
     raise IndexFormatError("Unrecognized Git index checksum")
 
 
-def _git_directory(root: Path) -> Path | None:
-    dot_git = root / ".git"
-    try:
-        info = dot_git.lstat()
-    except FileNotFoundError:
-        return None
-    if stat.S_ISDIR(info.st_mode):
-        return dot_git
-    # Worktrees and submodules store "gitdir: <path>" in a .git file.
-    text = read_file(dot_git, limit=4096).decode("utf-8").strip()
-    if not text.startswith("gitdir:"):
-        raise IndexFormatError("Unrecognized .git file")
-    directory = (root / text.removeprefix("gitdir:").strip()).resolve()
-    if not directory.is_dir():
-        raise IndexFormatError("The .git file names a missing directory")
-    return directory
-
-
 def tracked_files(root: Path) -> list[str] | None:
     """Return files tracked in the Git index, or None outside a Git checkout."""
-    directory = _git_directory(root)
+    directory = git_directory(root)
     if directory is None:
         return None
     try:
@@ -321,7 +303,7 @@ def check_security(project: Project, compose: Compose | None) -> Iterator[Findin
     reported = 0
     try:
         tracked = tracked_files(root)
-    except (OSError, UnicodeError, IndexFormatError):
+    except (OSError, UnicodeError, GitFormatError):
         tracked = None
         yield Finding(
             "warning",

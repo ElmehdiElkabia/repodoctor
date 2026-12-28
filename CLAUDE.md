@@ -30,6 +30,7 @@ stdio MCP server, and a VS Code extension that runs the installed CLI.
 | `repodoctor/monitor.py` | `repodoctor watch` live monitoring (Feature 06): metadata polling, rescans, finding changes |
 | `repodoctor/health.py` | Shareable health cards (Feature 14); keep cards to aggregates with fixed labels |
 | `repodoctor/plugins.py` | Public plugin API and opt-in loader (Feature 13); keep `Plugin`, `CheckContext`, and `API_VERSION` stable |
+| `repodoctor/git_files.py` | Bounded reads of Git HEAD, references, and worktree metadata without running Git |
 | `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
 | `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
@@ -106,10 +107,10 @@ wheel smoke test.
   snapshots and exports on their allowlisted schemas.
 - Bound file reads and enumeration, and skip symlinks, as the existing checks
   do.
-- Prefer reading Git data files directly over running `git` in a scanned
-  repository, as `checks/security.py` does: repository config can make some
-  Git commands execute programs. The Time Machine's `git rev-parse` HEAD
-  probe is the only existing invocation; do not add others without review.
+- Never run `git` in a scanned repository: repository config can make Git
+  commands execute programs. Read Git data files with `git_files.py`
+  (HEAD, references, packed-refs) and the index parser in
+  `checks/security.py`. RepoDoctor currently runs no Git commands.
 - Keep credential-shaped strings out of tracked files, including tests;
   assemble synthetic tokens at runtime as `tests/test_security.py` does.
 - The API binds to `127.0.0.1`, validates Host and Origin, and never accepts
