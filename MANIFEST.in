@@ -1,5 +1,7 @@
 include CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md ROADMAP.md SECURITY.md
-include docs/architecture.md docs/design-system.md docs/releases/0.1.0.md
+include docs/architecture.md docs/design-system.md docs/releasing.md
+include docs/releases/0.1.0.md docs/releases/0.2.0.md
+graft repodoctor/_dashboard
 include examples/README.md
 include examples/python-onboarding/.env.example
 include examples/python-onboarding/app.py

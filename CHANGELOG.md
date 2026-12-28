@@ -1,7 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+First release published to PyPI.
+
+- Publish the Python package as `repodoctor-local`, because PyPI treats
+  `repodoctor` as the same name as an unrelated project. Install with
+  `pip install repodoctor-local`; the `repodoctor` command and Python package
+  keep their names. Plugins should depend on `repodoctor-local>=0.2.0`.
+- Bundle the built dashboard in the wheel, so `repodoctor dashboard` works
+  from a PyPI install without Node.js or a checkout.
+- Add a tag-driven release workflow that tests, builds, publishes to PyPI
+  with Trusted Publishing, and attaches the wheel, source distribution, and
+  VS Code extension package to the GitHub release.
 - Add the dependency map, Root Cause Explorer, Smart Repair, snapshots and
   comparison, and the Environment Time Machine (Features 01–05).
 - Add `repodoctor watch` live monitoring with optional checkpoints

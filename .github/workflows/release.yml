@@ -1,0 +1,178 @@
+name: Release
+
+# Runs when a maintainer pushes a version tag such as v0.2.0. It checks that
+# the tag matches every version file, tests, builds the Python distributions
+# with the dashboard bundled and the VS Code extension package, publishes to
+# PyPI with Trusted Publishing (no stored token), and creates the GitHub
+# release. See docs/releasing.md for the one-time setup and the checklist.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: version
+        name: Check the tag against the version files
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          python3 - "$version" <<'PYTHON'
+          import json
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          version = sys.argv[1]
+          found = {
+              "pyproject.toml": tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"],
+              "apps/vscode-extension/package.json": json.loads(Path("apps/vscode-extension/package.json").read_text())["version"],
+              "apps/dashboard/package.json": json.loads(Path("apps/dashboard/package.json").read_text())["version"],
+          }
+          wrong = {path: value for path, value in found.items() if value != version}
+          if wrong:
+              sys.exit(f"Tag v{version} does not match: {wrong}")
+          if not Path(f"docs/releases/{version}.md").is_file():
+              sys.exit(f"Missing release notes docs/releases/{version}.md")
+          if f"\n## {version}\n" not in Path("CHANGELOG.md").read_text():
+              sys.exit(f"CHANGELOG.md has no '## {version}' section")
+          PYTHON
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e '.[dev,dashboard,mcp,tui]'
+      - run: python -m pytest
+      - run: ruff check .
+      - run: mypy --strict repodoctor tests
+
+  build:
+    needs: [verify, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            apps/dashboard/package-lock.json
+            apps/vscode-extension/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Build the dashboard and bundle it into the package
+        run: |
+          npm --prefix apps/dashboard ci --ignore-scripts
+          npm --prefix apps/dashboard run build
+          rm -rf repodoctor/_dashboard
+          cp -R apps/dashboard/out repodoctor/_dashboard
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Check that the wheel serves the bundled dashboard
+        run: |
+          unzip -l dist/*.whl | grep -q 'repodoctor/_dashboard/index.html'
+          tar -tzf dist/*.tar.gz | grep -q 'repodoctor/_dashboard/index.html'
+          smoke_env=$(mktemp -d)
+          python -m venv "$smoke_env"
+          "$smoke_env/bin/python" -m pip install "$(ls dist/*.whl)[dashboard]"
+          cd "$(mktemp -d)"
+          "$smoke_env/bin/repodoctor" dashboard . --port 18766 &
+          server=$!
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:18766/dashboard/ -o page.html && break; sleep 1; done
+          kill "$server"
+          grep -q 'Diagnostic dashboard' page.html
+      - name: Package the VS Code extension
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          npm --prefix apps/vscode-extension ci --ignore-scripts
+          npm --prefix apps/vscode-extension run compile
+          mkdir -p dist-extension
+          cd apps/vscode-extension
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies \
+            --out "../../dist-extension/repodoctor-$VERSION.vsix"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vscode-extension
+          path: dist-extension/
+          if-no-files-found: error
+
+  publish:
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/repodoctor-local/${{ needs.verify.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/
+          merge-multiple: true
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          gh release create "$TAG" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "RepoDoctor $VERSION" \
+            --notes-file "docs/releases/$VERSION.md" \
+            --verify-tag

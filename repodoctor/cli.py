@@ -945,6 +945,15 @@ def diff(
         console.print("The snapshots contain no differing observations.")
 
 
+def dashboard_assets() -> Path:
+    """Prefer a checkout's fresh build, then the copy bundled in the wheel."""
+    package = Path(__file__).resolve().parent
+    checkout = package.parent / "apps" / "dashboard" / "out"
+    if (checkout / "index.html").is_file():
+        return checkout
+    return package / "_dashboard"
+
+
 @app.command()
 def dashboard(
     path: ProjectPath = Path("."),
@@ -965,7 +974,7 @@ def dashboard(
         from .api import create_app
     except ImportError:
         typer.echo(
-            "Install the dashboard extra with pip install 'repodoctor[dashboard]'.",
+            "Install the dashboard extra with pip install 'repodoctor-local[dashboard]'.",
             err=True,
         )
         raise typer.Exit(2) from None
@@ -974,9 +983,7 @@ def dashboard(
         root = validate_root(path)
         if not api_only:
             if assets is None:
-                assets = (
-                    Path(__file__).resolve().parents[1] / "apps" / "dashboard" / "out"
-                )
+                assets = dashboard_assets()
             assets = validate_root(assets)
             if not (assets / "index.html").is_file():
                 raise FileNotFoundError("Dashboard export is missing index.html")
@@ -984,7 +991,10 @@ def dashboard(
         typer.echo(f"Could not start dashboard: {_display_path(str(error))}", err=True)
         if not api_only:
             typer.echo(
-                "Build apps/dashboard with npm run build or use --api-only.", err=True
+                "This installation has no dashboard build. Install "
+                "repodoctor-local[dashboard] from PyPI, build apps/dashboard with "
+                "npm run build in a checkout, or use --api-only.",
+                err=True,
             )
         raise typer.Exit(2) from None
 
@@ -999,7 +1009,7 @@ def mcp(path: ProjectPath = Path(".")) -> None:
         from .mcp_server import create_server
     except ImportError:
         typer.echo(
-            "Install the MCP extra with pip install 'repodoctor[mcp]'.", err=True
+            "Install the MCP extra with pip install 'repodoctor-local[mcp]'.", err=True
         )
         raise typer.Exit(2) from None
     try:
@@ -1025,7 +1035,7 @@ def tui(
         from .tui import RepoDoctorApp
     except ImportError:
         typer.echo(
-            "Install the TUI extra with pip install 'repodoctor[tui]'.", err=True
+            "Install the TUI extra with pip install 'repodoctor-local[tui]'.", err=True
         )
         raise typer.Exit(2) from None
     try:

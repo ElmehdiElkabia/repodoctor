@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Example RepoDoctor plugin that checks for a CODEOWNERS file"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["repodoctor>=0.1.0"]
+dependencies = ["repodoctor-local>=0.2.0"]
 
 [project.entry-points."repodoctor.checks"]
 codeowners = "repodoctor_codeowners:plugin"

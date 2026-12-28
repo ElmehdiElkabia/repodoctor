@@ -3,8 +3,10 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "repodoctor"
-version = "0.1.0"
+# Published as repodoctor-local: PyPI treats "repodoctor" as the same name as
+# the unrelated "repo-doctor" project. The command and import stay "repodoctor".
+name = "repodoctor-local"
+version = "0.2.0"
 description = "Diagnose local development environments for Python and Node.js projects"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -33,9 +35,15 @@ dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1", "typ
 Homepage = "https://github.com/ElmehdiElkabia/repodoctor"
 Documentation = "https://github.com/ElmehdiElkabia/repodoctor#readme"
 Issues = "https://github.com/ElmehdiElkabia/repodoctor/issues"
+Changelog = "https://github.com/ElmehdiElkabia/repodoctor/blob/main/CHANGELOG.md"
 
 [project.scripts]
 repodoctor = "repodoctor.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["repodoctor*"]
+
+# The static dashboard export, copied in by the release and CI builds
+# (see docs/releasing.md). It is not committed.
+[tool.setuptools.package-data]
+repodoctor = ["_dashboard/**/*"]

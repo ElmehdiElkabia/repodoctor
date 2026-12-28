@@ -175,7 +175,7 @@ def test_cli_reports_missing_extra_and_bad_paths(
     monkeypatch.setattr(builtins, "__import__", blocked)
     result = runner.invoke(app, ["tui", str(tmp_path)])
     assert result.exit_code == 2
-    assert "repodoctor[tui]" in result.output
+    assert "repodoctor-local[tui]" in result.output
 
 
 def test_cli_starts_the_app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
