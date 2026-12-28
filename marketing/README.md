@@ -7,6 +7,7 @@ posted. Every post waits for the maintainer's review and approval.
 
 | File | What it contains |
 | --- | --- |
+| [launch-day.md](launch-day.md) | Final X and LinkedIn launch posts, attachments, alt text, posting steps |
 | [positioning.md](positioning.md) | Product audit, tagline, pitch, GitHub description, topics, visual identity |
 | [launch-strategy.md](launch-strategy.md) | Goals, pre-launch checklist, platform priorities, Discord and newsletter copy, rules |
 | [linkedin.md](linkedin.md) | Five LinkedIn posts |
@@ -17,7 +18,7 @@ posted. Every post waits for the maintainer's review and approval.
 | [dev-article.md](dev-article.md) | Long-form article for DEV Community and Hashnode |
 | [demo-script.md](demo-script.md) | 30-second video script, recording setup, screenshot and GIF list |
 | [content-calendar.md](content-calendar.md) | 14-day schedule in Morocco time |
-| [assets/](assets/) | Screenshots of the real dashboard and CLI |
+| [assets/](assets/) | Screenshots, launch visuals, and a screen recording of the real product |
 
 ## Verified facts used in this package
 
@@ -64,6 +65,10 @@ from an environment with Flask installed and the variable set, one without.
 | `05-repair-plan.png` | Smart Repair plan |
 | `06-health-card.png` | Shareable health card |
 | `07-works-on-my-machine-compare.png` | Snapshot comparison between two environments |
+| `08-terminal-ui.png` | Terminal UI listing all seven findings |
+| `09-dashboard-demo.mp4` | 24-second recording: scan, dependency map, root cause, affected path |
+| `launch-visual-16x9.png` | Launch graphic for X, built from real screenshots |
+| `launch-visual-4x5.png` | Launch graphic for LinkedIn, built from real screenshots |
 
 ## AI-assisted development
 
