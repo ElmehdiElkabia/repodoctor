@@ -60,7 +60,6 @@ Feedback and contributors welcome.
 
 ## LinkedIn post
 
-Replace `[month year]` with your internship start date before posting.
 
 ```text
 "It works on my machine."
@@ -86,7 +85,7 @@ A few engineering decisions I care about:
 
 To be transparent: I built it with AI-assisted development using Claude Code. I made the design decisions, set the security rules it follows, and reviewed every change. It taught me a lot about where AI speeds up engineering and where careful review still matters.
 
-About me: I'm a Software Engineering student at 1337 (42 Network) in Morocco, and I'm looking for a 6-month PFE internship starting [month year], in backend, developer tools, or platform engineering. If your team works on problems like this, I would be glad to talk.
+About me: I'm a Software Engineering student at 1337 (42 Network) in Morocco, and I'm currently looking for a 6-month PFE internship in backend, developer tools, or platform engineering. If your team works on problems like this, I would be glad to talk.
 
 Try it: pip install repodoctor-local
 Code: https://github.com/ElmehdiElkabia/repodoctor
