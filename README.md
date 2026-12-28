@@ -61,6 +61,7 @@ recipe for producing an occupied port without installing the demo dependencies.
 | Python source | Checks syntax with the active interpreter without executing project source. |
 | Security | Finds credential patterns in committed files, sensitive files tracked by Git, and Compose data stores published beyond loopback. See [Security Doctor](#security-doctor). |
 | Plugins | Runs opt-in checks from installed packages that the project enables by name. See [Plugins](#plugins). |
+| Labs | Runs opt-in experimental checks in a separate report section that never affects results or exit codes. See [RepoDoctor Labs](#repodoctor-labs). |
 
 Configure TCP ports and Docker in the target project’s `pyproject.toml`.
 
@@ -663,6 +664,59 @@ them like any other package in that environment:
 | `plugin-failed`, `plugin-invalid-finding`, `plugin-findings-limited` | The plugin raised an error, returned unusable findings, or exceeded the limit. |
 | `plugins-disabled` | `REPODOCTOR_NO_PLUGINS` is set. |
 | `invalid-plugins-setting` | `plugins` or `plugin_settings` has the wrong shape. |
+
+## RepoDoctor Labs
+
+Labs holds experimental checks that are useful before they are ready to be
+stable. Each experiment is off until a project names it:
+
+```toml
+[tool.repodoctor]
+labs = ["lockfile-sync"]
+```
+
+`labs` can also appear at the top level of `repodoctor.toml`. Run
+`repodoctor labs` (or `repodoctor labs --json`) to list the experiments and
+see which ones a project enables.
+
+Experiments follow fixed rules:
+
+- Results appear in their own **Labs** section of the terminal output, the
+  dashboard, and the JSON report (`labs`). They are never added to
+  `findings` or `checks`, so they cannot change exit codes, check statuses,
+  `repodoctor pr`, health cards, history, `watch`, or editor diagnostics.
+- Experiment finding codes may change or disappear between releases.
+- Experiments read files with the same limits as stable checks and never run
+  project code or package managers.
+- An unknown name or a malformed `labs` setting appears as a notice in the
+  Labs section, never as a finding. An experiment that fails is shown as
+  skipped, without error details.
+
+An experiment graduates by moving into the stable checks with documented
+codes. The terminal UI and the VS Code extension show stable results only.
+
+### Lockfile sync
+
+`lockfile-sync` compares `package.json` with `npm-shrinkwrap.json` or
+`package-lock.json` (lockfile versions 2 and 3, from npm 7 and newer) the way
+`npm ci` does: every dependency in `dependencies`, `devDependencies`,
+`optionalDependencies`, and non-optional `peerDependencies` needs a top-level
+lockfile entry whose version satisfies the declared range. Ranges are matched
+with npm's semver rules, checked against node-semver. Dist-tags, aliases,
+links, and Git or file sources are counted as not compared. Messages name
+packages and locked versions only, never declared specifiers, which can
+contain URLs with credentials.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `not-in-lockfile` | Error | A declared dependency has no lockfile entry, so `npm ci` refuses to install. |
+| `version-not-satisfied` | Error | The locked version is outside the declared range, so `npm ci` refuses to install. |
+| `stale-lockfile-entry` | Warning | The lockfile still lists a dependency that `package.json` no longer declares. |
+| `multiple-lockfiles` | Warning | Lockfiles for more than one package manager are committed. |
+| `unreadable-lockfile` | Warning | The lockfile is not a regular JSON file under 64 MiB, for example after a merge conflict. |
+
+Projects with only `yarn.lock`, `pnpm-lock.yaml`, or a Bun lockfile, with no
+lockfile, or with lockfile version 1 are skipped with a note.
 
 ## Architecture
 

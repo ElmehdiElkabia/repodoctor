@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (219 Pytest tests, 20 Playwright tests, and
+verified against the source, the CLI, and the test suites (295 Pytest tests, 22 Playwright tests, and
 16 extension tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -33,26 +33,27 @@ not. **Not started** means no implementation exists.
 | 12 | VS Code Extension | Done | `apps/vscode-extension`: runs the installed CLI on each trusted workspace folder, Problems panel diagnostics at file and line, rescan on save, status bar counts, onboarding and repair preview commands; user-only executable setting; Node tests with a VS Code API stand-in and real CLI output; CI packages a `.vsix`. Not published to the Marketplace; no test in a real VS Code instance |
 | 13 | Plugin System | Done | `plugins.py`: `repodoctor.checks` entry points enabled by name with `plugins` and `plugin_settings`; validated, namespaced, capped findings; `REPODOCTOR_NO_PLUGINS`; `repodoctor plugins`; example package in `examples/plugins/codeowners`; `tests/test_plugins.py`. Plugin code is not sandboxed |
 | 14 | Shareable Health Cards | Done | `health.py`; `repodoctor card` with card SVG, badge SVG, Markdown, and JSON; `POST /api/health-card`; dashboard **Health card** tab; MCP `get_health_card`; aggregates only with fixed check labels; `tests/test_health.py`, `health-card.spec.ts` |
-| 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
+| 15 | RepoDoctor Labs | Done | `labs.py`, `lab_models.py`: opt-in `labs = [...]` experiments reported in a separate `labs` section that never changes findings, checks, or exit codes; failures and bad settings become notices; `repodoctor labs`; Labs section in the CLI and a dashboard panel. First experiment `lockfile-sync` reproduces the `npm ci` lockfile check with strict npm semver matching (`npm_semver.py`) verified against node-semver and against real `npm ci` runs; `tests/test_labs.py`, `tests/test_npm_semver.py`, `labs.spec.ts` |
 | 16 | Public Interactive Demo | Done | `/demo/` renders every dashboard view and a snapshot comparison from real reports of the three example projects, bundled into the static site with no API or scans; `apps/dashboard/scripts/generate_demo_data.py` regenerates them in a clean environment; `tests/test_demo_data.py` catches stale or machine-specific samples; `demo.spec.ts` runs with the API blocked; manual GitHub Pages workflow with a configurable base path. Not yet deployed: Pages must be enabled and the workflow started |
 | 17 | Premium UI/UX | Done | Redesigned landing page, docs, and dashboard (Tailwind, shadcn/ui, Motion, React Flow, mobile layout); `docs/design-system.md` (tokens with measured contrast, components, states, status vocabulary, motion, terminal output, accessibility checklist); WCAG 2.2 AA audit with axe-core on every page and dashboard view in `accessibility.spec.ts`; announced scan, repair, health card, and comparison results; keyboard selection of dependency map nodes; 3:1 form field outlines; global reduced motion. Not yet tested with a screen reader |
 | 18 | Final Engineering Audit | Done | Full feature audit in `docs/architecture.md`: trust boundary review of every presentation, removal of the last Git invocation (`git_files.py`, `tests/test_git_files.py`), documentation drift fixed, verification on Python 3.11 and 3.13, dependency audits, and recorded remaining risks |
 
-## Next recommended feature
+## Next recommended step
 
-**15 — RepoDoctor Labs.** Every planned feature except Labs is done, and the
-demo gives experimental work a place to be shown. Labs needs a design before
-code: an opt-in flag scheme (for example `[tool.repodoctor] labs = [...]`), a
-rule that experimental checks never change exit codes or stable finding codes,
-and a first candidate. The known gaps below, such as workspace packages and
-broader lockfile support, are good candidates. Before then, publishing a
-versioned release would let the demo's installation steps use a package
-instead of a Git URL.
+**Publish 0.2.0.** All 18 planned features are done, but the only published
+version is the 0.1.0 release candidate, so the demo, the README, and the pull
+request workflow example install from a Git URL. A release workflow (version
+bump, changelog, signed tags, `python -m build`, PyPI trusted publishing, and
+the VS Code extension package attached to the GitHub release) would let users
+install what the documentation describes. After that, new work can start as
+Labs experiments: Yarn and pnpm lockfiles for `lockfile-sync`, and workspace
+package detection, are the strongest candidates.
 
 ## Known gaps carried forward
 
 - Detect workspace packages and report findings by package in a single scan.
-- Expand dependency checks to common lockfiles, Yarn Plug'n'Play, and pip
+- Expand dependency checks to Yarn and pnpm lockfiles (npm lockfiles are
+  covered by the `lockfile-sync` Labs experiment), Yarn Plug'n'Play, and pip
   requirement includes.
 - Support Docker Desktop and rootless Docker endpoints explicitly.
 - Validate the port and executable probes on Windows and macOS CI runners.

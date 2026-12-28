@@ -13,6 +13,8 @@ repodoctor/
   repairs.py     Approved file edits, backups, rollback, and history
   onboarding.py, onboarding_models.py  Ordered setup checklist and Markdown
   plugins.py     Public plugin API, opt-in loading, and output validation
+  labs.py, lab_models.py  Opt-in experiments reported apart from findings
+  npm_semver.py  Strict npm semver range matching for Labs
   health.py      Shareable health card data, SVG, and Markdown
   monitor.py     Polling file fingerprints, rescans, and finding changes
   pull_request.py Base report validation, comparison, and safe Markdown
@@ -67,6 +69,16 @@ the system temporary directory, with a timeout and output limit, and only in
 trusted workspaces. The executable comes from user settings only. It
 validates the report and keeps finding paths inside the workspace folder
 before creating diagnostics.
+
+Labs experiments run after the stable checks and plugins. Their results go
+to a separate `labs` section that nothing built on findings reads: exit
+codes, check statuses, root causes, onboarding, repairs, `pr`, health cards,
+history, `watch`, the terminal UI, and the editor. `labs.run` also moves any
+finding an experiment records through `Project` helpers out of the stable
+list. The first experiment, lockfile sync, reproduces the `npm ci` rule with
+`npm_semver.py`, a strict implementation of node-semver range matching that
+was compared with node-semver 7.8.6 on more than a million range and version
+pairs; `tests/test_npm_semver.py` keeps a recorded subset.
 
 Health cards reduce a report to aggregate results with fixed check labels,
 then render SVG and Markdown from that data with escaped text. The CLI, API,
@@ -203,6 +215,7 @@ December 28, 2026.
 | Loopback API | `127.0.0.1` only, Host allowlist against DNS rebinding, Origin and fetch-metadata checks on every endpoint, bodiless scans, one scan at a time, anti-framing headers | Any local process can call it |
 | MCP server | Seven tools, all read-only and closed-world, no path inputs, bound to the startup directory | Names and paths reach the client's model |
 | Plugins | Opt-in by name, never imported unless enabled, kill switch, validated and namespaced findings, error details withheld | Plugin code is unsandboxed and runs wherever a scan runs, including the API, MCP server, and editor |
+| Labs | Opt-in by name; results confined to `Report.labs`, including findings an experiment records on the project; failures skipped without details; bounded, symlink-refusing reads; no declared specifiers in output | Experimental logic may be wrong; it cannot change stable results |
 | Repairs | Two allowlisted TOML edits, explicit consent, private backups, atomic replacement, rollback; the dashboard, terminal UI, MCP server, and extension only preview | Manual actions remain the operator's responsibility |
 | Snapshots and history | Allowlisted schema, strict import, name-only environment data, private SQLite state, bounded pages | Local state is protected only by file permissions |
 | Health cards and `pr` | Aggregates with fixed labels; untrusted base reports validated; Markdown escaped | Bare URLs in finding text can still autolink on GitHub |

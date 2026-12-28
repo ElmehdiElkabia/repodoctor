@@ -18,6 +18,11 @@
   (Feature 12).
 - Add an opt-in plugin system and an example plugin (Feature 13).
 - Add shareable health cards as SVG, badge, Markdown, and JSON (Feature 14).
+- Add RepoDoctor Labs: opt-in experiments with `labs = [...]`, reported in a
+  separate section that never changes findings or exit codes, the
+  `repodoctor labs` command, and a dashboard panel. The first experiment,
+  `lockfile-sync`, finds package.json and npm lockfile drift that makes
+  `npm ci` refuse to install (Feature 15).
 - Add an interactive demo at `/demo/` with real reports of the example
   projects, a script that regenerates them, and a manual GitHub Pages
   workflow (Feature 16).

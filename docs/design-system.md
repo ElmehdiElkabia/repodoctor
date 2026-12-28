@@ -77,6 +77,7 @@ three surfaces before use.
 | `CopyButton`, `CommandBlock` | `components/copy-button.tsx` | Commands in Geist Mono with a labeled copy button and a polite confirmation. |
 | `LiveStatus` | `components/live-status.tsx` | A visually hidden polite live region that is mounted with the view. Update its message for loading and completion instead of inserting new status elements, which many screen readers do not announce. Errors use a visible `role="alert"` paragraph. |
 | Scrollable tables | Comparison results, history | Wrap in a focusable `role="region"` with an `aria-label` so keyboard users can scroll them. |
+| Labs panel | `app/dashboard/labs-panel.tsx` | Dashed `input` outline and a flask icon set experimental results apart, with a sentence saying they do not count. Only shown when a project enables experiments. |
 | Dependency map | `app/dashboard/dependency-map.tsx` | React Flow canvas in a labeled group with a keyboard hint. Nodes are focusable and Enter or Space opens their details; the **Inspect component** list is the text alternative for the whole graph. |
 | Form fields | Map filters, snapshot pickers | Visible `<label>` text, `border-input` outlines, and the shared focus ring. |
 
@@ -99,6 +100,7 @@ three surfaces before use.
 | Blocking | Failed | FAIL, ERROR | ERROR | `danger` / red |
 | Onboarding step | Ready, Needs action, Confirm manually | DONE, TODO, CHECK | DONE, TODO, CHECK | green, red, yellow |
 | Health card | Healthy, Warnings, Failing | — | Badge: passing, N warnings, N errors | green, amber, red |
+| Labs experiment | Passed, Warning, Failed, Skipped | — | PASS, WARN, FAIL, SKIP | green, amber, red, muted |
 
 The dashboard uses fuller wording than the terminal, where short fixed-width
 labels keep columns aligned. Keep each surface's existing words when adding

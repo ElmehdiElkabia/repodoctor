@@ -30,6 +30,7 @@ stdio MCP server, and a VS Code extension that runs the installed CLI.
 | `repodoctor/monitor.py` | `repodoctor watch` live monitoring (Feature 06): metadata polling, rescans, finding changes |
 | `repodoctor/health.py` | Shareable health cards (Feature 14); keep cards to aggregates with fixed labels |
 | `repodoctor/plugins.py` | Public plugin API and opt-in loader (Feature 13); keep `Plugin`, `CheckContext`, and `API_VERSION` stable |
+| `repodoctor/labs.py`, `lab_models.py`, `npm_semver.py` | RepoDoctor Labs (Feature 15): opt-in experiments; results stay in `Report.labs`, never in findings, checks, or exit codes |
 | `repodoctor/git_files.py` | Bounded reads of Git HEAD, references, and worktree metadata without running Git |
 | `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
