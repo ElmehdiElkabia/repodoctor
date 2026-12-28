@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 
@@ -15,6 +16,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from . import environment_history
 from .diagnostics import diagnose
+from .health import badge_svg, build_card, card_markdown, card_svg
 from .models import Report
 from .project import parse_json, validate_root
 from .repairs import overview
@@ -95,6 +97,20 @@ def create_app(path: str | Path, assets: Path | None = None) -> FastAPI:
             except (OSError, RuntimeError, ValueError, TypeError) as error:
                 raise HTTPException(500, "Repair history is unavailable") from error
             return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/health-card")
+    def health_card(request: Request) -> JSONResponse:
+        with scan_report(request) as report:
+            card = build_card(report, datetime.now(UTC).date())
+        return JSONResponse(
+            {
+                "card": card.to_dict(),
+                "svg": card_svg(card),
+                "badge": badge_svg(card),
+                "markdown": card_markdown(card),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/api/snapshots/compare")
     async def compare_snapshots(request: Request) -> JSONResponse:

@@ -130,6 +130,35 @@ The same guide appears as `onboarding` in scan JSON and `POST /api/scan`, on
 the dashboard's **Onboarding** tab, and through the MCP
 `get_onboarding_guide` tool.
 
+## Health cards
+
+Publish setup health without exposing project details:
+
+```sh
+repodoctor card --format badge > docs/repodoctor-badge.svg
+repodoctor card > docs/repodoctor-health.svg
+repodoctor card --format markdown
+repodoctor card --format json
+```
+
+The default format is the card SVG. A card summarizes one scan as the
+overall status (healthy, warnings, or failing), error and warning counts, and
+a status per check under RepoDoctor's own check titles. Plugin checks appear
+together as **Plugin checks**, so plugin-supplied text stays out. Cards never
+include paths, package or variable names, values, or finding messages. The
+card and Markdown footer show the detected project kinds, the UTC scan date,
+and the RepoDoctor version. Pass `--no-date` for output that changes only
+when the results do, and `--label` to change the badge's left-hand text (up
+to 24 characters). The command prints to standard output and exits with `0`;
+use `repodoctor scan` to fail a CI job.
+
+Reference a generated SVG from a README with
+`![RepoDoctor setup health](docs/repodoctor-badge.svg)`. The dashboard's
+**Health card** tab previews both SVGs, downloads them, and copies the
+Markdown. The loopback API serves the same data at `POST /api/health-card`,
+and the MCP server provides `get_health_card`. A card reflects the machine
+that ran the scan.
+
 ## Interactive dependency map
 
 Run `repodoctor dashboard examples/dependency-map`, open the local dashboard,
@@ -384,6 +413,7 @@ Clients that use a JSON configuration accept the same command:
 | --- | --- |
 | `scan_repository` | The `repodoctor scan --json` report, including findings, recommended actions, the dependency map, root causes, and the onboarding guide. |
 | `get_onboarding_guide` | The onboarding checklist with linked findings and a shareable Markdown version. |
+| `get_health_card` | The health card data with Markdown, card SVG, and badge SVG. |
 | `plan_repairs` | A fresh Smart Repair plan with change previews and repair history, matching `POST /api/repairs`. |
 | `list_checkpoints` | The environment timeline, newest first. Pass `before` to page. |
 | `compare_checkpoints` | A comparison of two checkpoint IDs, or of the two most recent checkpoints when both are omitted. |

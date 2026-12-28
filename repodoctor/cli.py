@@ -5,6 +5,8 @@ import sqlite3
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
+from datetime import UTC, datetime
+from enum import Enum
 from pathlib import Path
 from typing import Annotated
 
@@ -16,6 +18,7 @@ from rich.text import Text
 
 from . import environment_history
 from .diagnostics import diagnose
+from .health import badge_svg, build_card, card_markdown, card_svg
 from .models import Report
 from .onboarding import to_markdown
 from .onboarding_models import PHASES
@@ -240,6 +243,48 @@ def list_plugins(
         f"Enable plugins with plugins = [...] in {project.config_path}. "
         "Plugins run with your permissions."
     )
+
+
+class CardFormat(str, Enum):
+    card = "card"
+    badge = "badge"
+    markdown = "markdown"
+    json = "json"
+
+
+@app.command()
+def card(
+    path: ProjectPath = Path("."),
+    output_format: Annotated[
+        CardFormat,
+        typer.Option("--format", help="Card SVG, badge SVG, Markdown, or JSON"),
+    ] = CardFormat.card,
+    label: Annotated[
+        str, typer.Option(help="Left-hand badge text, up to 24 characters")
+    ] = "setup",
+    dated: Annotated[
+        bool, typer.Option("--date/--no-date", help="Include today's UTC date")
+    ] = True,
+) -> None:
+    """Print a shareable health card without paths, names, or values."""
+    if not 0 < len(label) <= 24 or not label.isprintable():
+        typer.echo("Use a printable badge label of 1 to 24 characters.", err=True)
+        raise typer.Exit(2)
+    try:
+        report = diagnose(path)
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    health = build_card(report, datetime.now(UTC).date() if dated else None)
+    if output_format is CardFormat.badge:
+        rendered = badge_svg(health, label)
+    elif output_format is CardFormat.markdown:
+        rendered = card_markdown(health)
+    elif output_format is CardFormat.json:
+        rendered = json.dumps(health.to_dict(), indent=2) + "\n"
+    else:
+        rendered = card_svg(health)
+    typer.echo(rendered, nl=False)
 
 
 def _preview(console: Console, changes: Sequence[Change]) -> None:
@@ -676,6 +721,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "scan",
         "explain",
         "onboard",
+        "card",
         "plugins",
         "fix",
         "snapshot",

@@ -78,6 +78,7 @@ def test_lists_only_read_only_tools_scoped_to_the_startup_repository() -> None:
         "scan_repository": [],
         "plan_repairs": [],
         "get_onboarding_guide": [],
+        "get_health_card": [],
         "list_checkpoints": ["before"],
         "compare_checkpoints": ["baseline", "candidate"],
         "compare_snapshots": ["baseline", "candidate"],
@@ -222,3 +223,10 @@ def test_onboarding_guide_includes_findings_and_shareable_markdown() -> None:
     assert guide["steps"] == report.to_dict()["onboarding"]["steps"]
     assert guide["findings"] == report.to_dict()["findings"]
     assert guide["markdown"] == to_markdown(report.onboarding, DEMO.name)
+
+
+def test_health_card_holds_aggregates_without_paths() -> None:
+    result = payload(call(DEMO, "get_health_card"))
+    assert set(result) == {"card", "markdown", "svg", "badge"}
+    assert result["card"]["status"] == "failing"
+    assert str(DEMO) not in json.dumps(result)

@@ -26,6 +26,7 @@ import {
 } from "@/lib/report";
 import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
+import { HealthCardView } from "./health-card-view";
 import { OnboardingGuideView } from "./onboarding-guide";
 import { RepairView } from "./repair-view";
 import { RootCauseExplorer } from "./root-cause-explorer";
@@ -144,7 +145,7 @@ export function Dashboard() {
   const [report, setReport] = useState<Report>();
   const [scanCount, setScanCount] = useState(0);
   const [view, setView] = useState<
-    "results" | "map" | "causes" | "repairs" | "onboarding"
+    "results" | "map" | "causes" | "repairs" | "onboarding" | "health"
   >("results");
   const [highlightedCause, setHighlightedCause] = useState<RootCause>();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
@@ -326,8 +327,17 @@ export function Dashboard() {
             >
               Onboarding
             </Button>
+            <Button
+              variant={view === "health" ? "default" : "outline"}
+              aria-pressed={view === "health"}
+              onClick={() => setView("health")}
+            >
+              Health card
+            </Button>
           </div>
-          {view === "onboarding" ? (
+          {view === "health" ? (
+            <HealthCardView key={scanCount} />
+          ) : view === "onboarding" ? (
             <OnboardingGuideView report={report} />
           ) : view === "repairs" ? (
             <RepairView key={scanCount} root={report.root} />

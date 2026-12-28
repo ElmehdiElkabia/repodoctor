@@ -4,7 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
-from importlib.metadata import PackageNotFoundError, version
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Any
@@ -15,7 +15,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import environment_history
+from ._version import package_version
 from .diagnostics import diagnose
+from .health import badge_svg, build_card, card_markdown, card_svg
 from .models import Report
 from .onboarding import to_markdown
 from .project import validate_root
@@ -50,13 +52,6 @@ SnapshotText = Annotated[
 ]
 
 
-def _version() -> str:
-    try:
-        return version("repodoctor")
-    except PackageNotFoundError:
-        return ""
-
-
 def create_server(path: str | Path) -> MCPServer:
     root = validate_root(path)
     scan_lock = Lock()
@@ -64,7 +59,7 @@ def create_server(path: str | Path) -> MCPServer:
         name="repodoctor",
         title="RepoDoctor",
         instructions=INSTRUCTIONS,
-        version=_version(),
+        version=package_version(),
         log_level="WARNING",
     )
 
@@ -132,6 +127,24 @@ def create_server(path: str | Path) -> MCPServer:
             "findings": data["findings"],
             **data["onboarding"],
             "markdown": to_markdown(report.onboarding, root.name),
+        }
+
+    @server.tool(title="Get health card", annotations=_READ_ONLY)
+    def get_health_card() -> dict[str, Any]:
+        """Summarize the scan as a shareable health card.
+
+        Returns aggregate results only (overall status, counts, and a status
+        per check) plus Markdown, a card SVG, and a badge SVG. The card holds
+        no paths, package or variable names, values, or finding messages.
+        """
+        with local_scan():
+            report = scan()
+        card = build_card(report, datetime.now(UTC).date())
+        return {
+            "card": card.to_dict(),
+            "markdown": card_markdown(card),
+            "svg": card_svg(card),
+            "badge": badge_svg(card),
         }
 
     @server.tool(title="List environment checkpoints", annotations=_READ_ONLY)

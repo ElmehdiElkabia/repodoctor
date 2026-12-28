@@ -9,6 +9,7 @@ repodoctor/
   repair_plans.py Verified repair rules and sanitized previews
   onboarding.py  Ordered setup checklist and Markdown export
   plugins.py     Public plugin API, opt-in loading, and output validation
+  health.py      Shareable health card data, SVG, and Markdown
   onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
@@ -36,6 +37,11 @@ metadata, check results, and Compose declarations. Step details and commands
 come from repository files and fixed templates; statuses and finding links
 come from the scan. Script and entry point names are validated before they
 appear in a command, and the guide never runs commands.
+
+Health cards reduce a report to aggregate results with fixed check labels,
+then render SVG and Markdown from that data with escaped text. The CLI, API,
+MCP server, and dashboard share the renderers; the dashboard shows the SVGs
+as images.
 
 Repair planning uses current diagnostic findings and orders manual actions
 using the root-cause report. The CLI handles consent. The executor validates

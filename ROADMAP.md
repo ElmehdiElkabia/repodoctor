@@ -1,8 +1,8 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (155 Pytest tests and
-9 Playwright tests passing). **Done** means the feature ships in the CLI and,
+verified against the source, the CLI, and the test suites (164 Pytest tests and
+10 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
 not. **Not started** means no implementation exists.
@@ -32,7 +32,7 @@ not. **Not started** means no implementation exists.
 | 11 | Interactive Terminal UI | Not started | Rich renders static tables; no interactive TUI |
 | 12 | VS Code Extension | Not started | No extension package |
 | 13 | Plugin System | Done | `plugins.py`: `repodoctor.checks` entry points enabled by name with `plugins` and `plugin_settings`; validated, namespaced, capped findings; `REPODOCTOR_NO_PLUGINS`; `repodoctor plugins`; example package in `examples/plugins/codeowners`; `tests/test_plugins.py`. Plugin code is not sandboxed |
-| 14 | Shareable Health Cards | Not started | No card or badge export |
+| 14 | Shareable Health Cards | Done | `health.py`; `repodoctor card` with card SVG, badge SVG, Markdown, and JSON; `POST /api/health-card`; dashboard **Health card** tab; MCP `get_health_card`; aggregates only with fixed check labels; `tests/test_health.py`, `health-card.spec.ts` |
 | 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
 | 16 | Public Interactive Demo | Partial | Landing page has a labeled simulated terminal demo; the static site can be hosted, but there is no hosted demo of the dashboard features with sample reports |
 | 17 | Premium UI/UX | Partial | Redesigned landing page, docs, and dashboard (Tailwind, shadcn/ui, Motion, React Flow, mobile layout); no documented design system or accessibility audit across the newer views |
@@ -40,12 +40,12 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**14 — Shareable Health Cards.** The report already has per-check statuses,
-sanitized snapshots, and name-only environment reporting. A health card
-would summarize a scan as a static SVG or Markdown badge and card (overall
-status, checks passed, blockers by category) that contains no paths, names,
-or values, so a project can show setup health in its README or pull
-requests.
+**06 — Live Environment Monitoring.** Scans, checkpoints, and transition
+analysis already exist but run on demand. A `repodoctor watch` command could
+rescan when manifests, lockfiles, environment templates, or Compose files
+change, or on an interval, record a checkpoint only when results change,
+and report regressions as they happen, using polling with no new
+dependencies and the existing history retention.
 
 ## Known gaps carried forward
 
