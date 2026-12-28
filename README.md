@@ -382,6 +382,38 @@ metadata, with environment variable names and presence only. Captures happen
 on demand, or on each result change with `repodoctor watch --record`, and
 the timeline is for investigation.
 
+## Terminal UI
+
+Browse a report interactively without leaving the terminal. Install the
+optional extra, then start the UI:
+
+```sh
+python -m pip install '.[tui]'
+repodoctor tui
+repodoctor tui path/to/project --interval 5
+```
+
+The **Findings** tab lists every check with its status and finding count.
+Choose a check to filter its findings, and choose a finding to see its
+location and how to fix it. **Onboarding** shows the ordered setup checklist,
+and **Repairs** previews the repair plan with exact file changes. Identical
+repairs for several findings appear once with a count.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys, Tab | Move between checks and findings |
+| `1`, `2`, `3` | Show Findings, Onboarding, or Repairs |
+| `r` | Rescan now |
+| `w` | Turn file watching on or off |
+| `q` | Quit |
+
+The summary line shows error and warning counts, the scan time, and how many
+findings are new or resolved since the previous scan. Watching uses the same
+metadata polling as `repodoctor watch`, every two seconds unless `--interval`
+says otherwise. The UI never changes files: apply allowlisted repairs with
+`repodoctor fix --interactive`, which asks first. Without the extra,
+`repodoctor tui` explains how to install it and exits with `2`.
+
 ## Live monitoring
 
 Keep RepoDoctor running while you work and see setup problems as they appear:

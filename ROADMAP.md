@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (195 Pytest tests and
+verified against the source, the CLI, and the test suites (202 Pytest tests and
 10 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -29,7 +29,7 @@ not. **Not started** means no implementation exists.
 | 08 | Pull Request Doctor | Done | `pull_request.py`; `repodoctor pr --base` compares a scan with a saved base report: introduced, resolved, and unchanged findings and check status changes; escaped `--markdown` comment, `--json`, `--fail-on`; GitHub Actions example; `tests/test_pull_request.py`. Does not post comments itself |
 | 09 | Security Doctor | Done | `checks/security.py`: committed credential patterns, Git-tracked sensitive files read from the index without running Git, and Compose data stores published beyond loopback; `security` and `security_exclude` settings; `tests/test_security.py`. Dependency advisories are out of scope offline |
 | 10 | Automatic Onboarding Guide | Done | `onboarding.py`; `repodoctor onboard` with terminal, `--json`, and committable `--markdown` output; `onboarding` in scan JSON; dashboard **Onboarding** tab; MCP `get_onboarding_guide`; `tests/test_onboarding.py`, `onboarding.spec.ts` |
-| 11 | Interactive Terminal UI | Not started | Rich renders static tables; no interactive TUI |
+| 11 | Interactive Terminal UI | Done | `tui.py` on Textual via the optional `[tui]` extra; `repodoctor tui` with Findings (checks, filtered findings, details), Onboarding, and Repairs preview tabs; rescan and file watching; `tests/test_tui.py`. Read-only: repairs are applied with `repodoctor fix` |
 | 12 | VS Code Extension | Not started | No extension package |
 | 13 | Plugin System | Done | `plugins.py`: `repodoctor.checks` entry points enabled by name with `plugins` and `plugin_settings`; validated, namespaced, capped findings; `REPODOCTOR_NO_PLUGINS`; `repodoctor plugins`; example package in `examples/plugins/codeowners`; `tests/test_plugins.py`. Plugin code is not sandboxed |
 | 14 | Shareable Health Cards | Done | `health.py`; `repodoctor card` with card SVG, badge SVG, Markdown, and JSON; `POST /api/health-card`; dashboard **Health card** tab; MCP `get_health_card`; aggregates only with fixed check labels; `tests/test_health.py`, `health-card.spec.ts` |
@@ -40,11 +40,11 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**11 — Interactive Terminal UI.** The CLI prints static output for each
-command. A `repodoctor tui` view could browse findings by check, show
-recommendations and onboarding steps, preview repair plans, and refresh from
-`watch`, reusing the existing engine and keeping repairs behind the same
-explicit consent.
+**12 — VS Code Extension.** `repodoctor scan --json`, stable finding codes,
+and the read-only MCP server already provide editor-ready data. An extension
+could run the installed CLI on the workspace, show findings in the Problems
+panel at their file and line, rescan on save, and link to onboarding and
+repair commands, without bundling a second engine.
 
 ## Known gaps carried forward
 

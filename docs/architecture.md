@@ -12,6 +12,7 @@ repodoctor/
   health.py      Shareable health card data, SVG, and Markdown
   monitor.py     Polling file fingerprints, rescans, and finding changes
   pull_request.py Base report validation, comparison, and safe Markdown
+  tui.py         Optional read-only Textual interface ([tui] extra)
   onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
@@ -48,6 +49,11 @@ existing history module, which keeps retention and deduplication.
 Pull Request Doctor compares a scan with a saved base report rather than
 reading Git. The base file is untrusted: it is size-limited and validated,
 and finding text is escaped before it reaches pull request Markdown.
+
+The terminal UI is a presentation layer like the CLI. It runs scans and
+file polling in worker threads, renders repository text as plain text rather
+than markup, and only previews repairs; applying them stays in
+`repodoctor fix`.
 
 Health cards reduce a report to aggregate results with fixed check labels,
 then render SVG and Markdown from that data with escaped text. The CLI, API,

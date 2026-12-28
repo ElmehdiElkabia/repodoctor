@@ -916,6 +916,32 @@ def mcp(path: ProjectPath = Path(".")) -> None:
     server.run("stdio")
 
 
+@app.command()
+def tui(
+    path: ProjectPath = Path("."),
+    interval: Annotated[
+        float,
+        typer.Option(
+            min=0.5, max=3600, help="Seconds between file checks in watch mode"
+        ),
+    ] = 2.0,
+) -> None:
+    """Browse findings, onboarding steps, and repair plans interactively."""
+    try:
+        from .tui import RepoDoctorApp
+    except ImportError:
+        typer.echo(
+            "Install the TUI extra with pip install 'repodoctor[tui]'.", err=True
+        )
+        raise typer.Exit(2) from None
+    try:
+        interface = RepoDoctorApp(path, watch_interval=interval)
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    interface.run()
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     # Support the original "repodoctor [PATH] [--json]" invocation.
@@ -926,6 +952,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "card",
         "watch",
         "pr",
+        "tui",
         "plugins",
         "fix",
         "snapshot",

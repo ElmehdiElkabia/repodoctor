@@ -24,6 +24,7 @@ dashboard served by that API, and a read-only stdio MCP server.
 | `repodoctor/snapshots.py`, `snapshot_models.py`, `snapshot_diff.py` | Sanitized snapshots and comparison (Feature 04) |
 | `repodoctor/environment_history.py`, `history_analysis.py` | SQLite checkpoint timeline (Feature 05) |
 | `repodoctor/onboarding.py`, `onboarding_models.py` | Ordered setup checklist and Markdown export (Feature 10) |
+| `repodoctor/tui.py` | Read-only Textual terminal UI (Feature 11); optional `[tui]` extra, imported lazily by the CLI |
 | `repodoctor/pull_request.py` | Pull Request Doctor (Feature 08): validates a saved base report, compares, escapes Markdown |
 | `repodoctor/monitor.py` | `repodoctor watch` live monitoring (Feature 06): metadata polling, rescans, finding changes |
 | `repodoctor/health.py` | Shareable health cards (Feature 14); keep cards to aggregates with fixed labels |
@@ -58,7 +59,7 @@ verified feature status.
 Python (Python 3.11+):
 
 ```sh
-python -m pip install -e '.[dev,dashboard,mcp]'
+python -m pip install -e '.[dev,dashboard,mcp,tui]'
 python -m pytest
 ruff check .
 ruff format --check repodoctor tests examples
