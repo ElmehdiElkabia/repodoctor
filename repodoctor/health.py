@@ -18,7 +18,7 @@ from .models import CheckStatus, Report
 HealthStatus = Literal["healthy", "warnings", "failing"]
 
 # Fixed labels keep project- and plugin-supplied text out of the card.
-_TITLES = {
+CHECK_TITLES = {
     "metadata": "Project metadata",
     "python-runtime": "Python runtime",
     "python-dependencies": "Python dependencies",
@@ -111,7 +111,7 @@ def build_card(report: Report, scanned_on: date | None = None) -> HealthCard:
         if check.id.startswith("plugin:"):
             title = _PLUGIN_CHECKS
         else:
-            title = _TITLES.get(check.id, _OTHER_CHECKS)
+            title = CHECK_TITLES.get(check.id, _OTHER_CHECKS)
         current = statuses.get(title)
         if current is None or _RANK[check.status] > _RANK[current]:
             statuses[title] = check.status

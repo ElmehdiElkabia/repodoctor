@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (173 Pytest tests and
+verified against the source, the CLI, and the test suites (195 Pytest tests and
 10 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -26,7 +26,7 @@ not. **Not started** means no implementation exists.
 | 05 | Environment Time Machine | Done | SQLite checkpoints, `history` retention/delete/export, `diff --previous/--from/--to`; dashboard **History**; `tests/test_environment_history.py`, `environment-history.spec.ts` |
 | 06 | Live Environment Monitoring | Done | `monitor.py`; `repodoctor watch` polls file metadata, settles, and rescans on changes and on an interval; reports new and resolved findings and regressions; `--record` checkpoints, `--json` events, `--count`; `tests/test_monitor.py`. Terminal only, no dashboard live view |
 | 07 | MCP Server | Done | `repodoctor mcp` on stdio with the optional `[mcp]` extra; read-only tools for scans, repair plans, onboarding, health cards, checkpoints, and snapshot comparison; `tests/test_mcp_server.py` |
-| 08 | Pull Request Doctor | Not started | No Git diff or pull request analysis |
+| 08 | Pull Request Doctor | Done | `pull_request.py`; `repodoctor pr --base` compares a scan with a saved base report: introduced, resolved, and unchanged findings and check status changes; escaped `--markdown` comment, `--json`, `--fail-on`; GitHub Actions example; `tests/test_pull_request.py`. Does not post comments itself |
 | 09 | Security Doctor | Done | `checks/security.py`: committed credential patterns, Git-tracked sensitive files read from the index without running Git, and Compose data stores published beyond loopback; `security` and `security_exclude` settings; `tests/test_security.py`. Dependency advisories are out of scope offline |
 | 10 | Automatic Onboarding Guide | Done | `onboarding.py`; `repodoctor onboard` with terminal, `--json`, and committable `--markdown` output; `onboarding` in scan JSON; dashboard **Onboarding** tab; MCP `get_onboarding_guide`; `tests/test_onboarding.py`, `onboarding.spec.ts` |
 | 11 | Interactive Terminal UI | Not started | Rich renders static tables; no interactive TUI |
@@ -40,13 +40,11 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**08 — Pull Request Doctor.** Scans, health cards, and finding changes now
-exist, but nothing compares a branch with its base. A `repodoctor pr` command
-could compare the current scan with a saved base report, for example
-`repodoctor scan --json` from the default branch in CI, and report the
-setup findings a change introduces or resolves as Markdown for a pull request
-comment. Comparing saved reports avoids running Git in the scanned
-repository.
+**11 — Interactive Terminal UI.** The CLI prints static output for each
+command. A `repodoctor tui` view could browse findings by check, show
+recommendations and onboarding steps, preview repair plans, and refresh from
+`watch`, reusing the existing engine and keeping repairs behind the same
+explicit consent.
 
 ## Known gaps carried forward
 

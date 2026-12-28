@@ -21,7 +21,7 @@ from typing import Any, Literal
 from . import environment_history
 from .checks.python import EXCLUDED_DIRECTORIES
 from .diagnostics import diagnose
-from .models import Finding, Report
+from .models import Finding, Report, finding_key
 from .project import validate_root
 
 MAX_ENTRIES = 50_000
@@ -73,12 +73,6 @@ def fingerprint(root: Path) -> Fingerprint:
                     )
                 )
     return Fingerprint(digest.hexdigest(), False)
-
-
-def _key(finding: Finding) -> tuple[str, str, str, str]:
-    # Line numbers are left out so edits above a finding do not report it
-    # as resolved and reintroduced.
-    return (finding.severity, finding.code, finding.path, finding.message)
 
 
 @dataclass(frozen=True)
@@ -197,11 +191,11 @@ def watch(
             continue
         current = latest
         validate_root(root)
-        previous = {_key(finding): finding for finding in report.findings}
+        previous = {finding_key(finding): finding for finding in report.findings}
         report = diagnose(root)
         scans += 1
         last_scan = clock()
-        now = {_key(finding): finding for finding in report.findings}
+        now = {finding_key(finding): finding for finding in report.findings}
         added = tuple(finding for key, finding in now.items() if key not in previous)
         resolved = tuple(finding for key, finding in previous.items() if key not in now)
         if added or resolved:

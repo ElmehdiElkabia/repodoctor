@@ -416,6 +416,54 @@ entries; interval rescans still cover the whole repository. Press Ctrl+C to
 stop. With `--count`, the exit status follows the last scan like
 `repodoctor scan`.
 
+## Pull Request Doctor
+
+See which setup problems a branch introduces or resolves. Save a scan of the
+base branch, then compare the branch with it:
+
+```sh
+repodoctor scan --json > repodoctor-base.json
+repodoctor pr --base repodoctor-base.json
+repodoctor pr --base repodoctor-base.json --markdown > comment.md
+repodoctor pr --base repodoctor-base.json --json
+```
+
+Run the base scan on the base branch, for example in a separate checkout, and
+on the same machine as the branch scan. `repodoctor scan` exits with `1` when
+the base has errors, which still produces a usable report. Findings match by
+severity, code, path, and message, so moving a finding to another line does
+not count as a change. The comparison also lists checks whose status changed.
+
+`--markdown` prints a pull request comment with introduced and resolved
+findings and check changes. Untrusted text such as file names is escaped, so
+it cannot add HTML, links, headings, or mentions to the comment, and each
+section lists up to 50 findings. `pr` exits with `1` when the branch
+introduces an error. Use `--fail-on warning` to fail on any introduced
+finding, or `--fail-on never` to only report. Invalid or oversized (over
+16 MiB) base reports exit with `2`.
+
+In GitHub Actions, check out both branches and add the comment to the job
+summary:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    ref: ${{ github.base_ref }}
+    path: base
+- uses: actions/checkout@v4
+  with:
+    path: head
+- uses: actions/setup-python@v5
+  with:
+    python-version: "3.12"
+- run: python -m pip install git+https://github.com/ElmehdiElkabia/repodoctor.git
+- run: repodoctor scan base --json > base.json || test $? -eq 1
+- run: repodoctor pr head --base base.json --markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+Comparing saved reports means RepoDoctor never runs Git or reads another
+branch itself.
+
 ## MCP server
 
 Give AI coding agents the same diagnostics over the

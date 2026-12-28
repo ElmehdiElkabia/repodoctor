@@ -28,6 +28,15 @@ class Finding:
     recommendation: str = ""
 
 
+def finding_key(finding: Finding) -> tuple[str, str, str, str]:
+    """Identify a finding across scans.
+
+    Line numbers are left out so edits above a finding do not report it as
+    resolved and reintroduced.
+    """
+    return (finding.severity, finding.code, finding.path, finding.message)
+
+
 @dataclass(frozen=True)
 class CheckResult:
     id: str

@@ -26,6 +26,8 @@ from .onboarding import to_markdown
 from .onboarding_models import PHASES
 from .plugins import installed
 from .project import load_project, read_file, validate_root
+from .pull_request import BaseReportError, compare_reports, read_base
+from .pull_request import to_markdown as pr_markdown
 from .repair_plans import Change, build_plan, prepare_edit
 from .repairs import RepairRun, apply, rollback, rollback_preview
 from .repairs import history as repair_history
@@ -432,6 +434,88 @@ def _snapshot_error(error: Exception) -> None:
         Text(f"repodoctor: {_display_path(str(error))}", style="red")
     )
     raise typer.Exit(2) from None
+
+
+class FailOn(str, Enum):
+    error = "error"
+    warning = "warning"
+    never = "never"
+
+
+@app.command("pr")
+def pull_request(
+    path: ProjectPath = Path("."),
+    base: Annotated[
+        Path,
+        typer.Option(
+            help="Saved repodoctor scan --json report from the base branch",
+            dir_okay=False,
+        ),
+    ] = Path("repodoctor-base.json"),
+    markdown: Annotated[
+        bool, typer.Option("--markdown", help="Print a pull request comment")
+    ] = False,
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+    fail_on: Annotated[
+        FailOn,
+        typer.Option(
+            help="Exit with 1 when the branch introduces errors, any findings, or never"
+        ),
+    ] = FailOn.error,
+) -> None:
+    """Compare the current scan with a saved base branch report."""
+    if markdown and json_output:
+        typer.echo("Choose either --json or --markdown.", err=True)
+        raise typer.Exit(2)
+    try:
+        saved = read_base(base)
+        report = diagnose(path)
+    except BaseReportError as error:
+        typer.echo(f"repodoctor: {error}", err=True)
+        raise typer.Exit(2) from None
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    comparison = compare_reports(saved, report)
+    if json_output:
+        typer.echo(json.dumps(comparison.to_dict(), indent=2))
+    elif markdown:
+        typer.echo(pr_markdown(comparison), nl=False)
+    else:
+        console = Console(highlight=False, soft_wrap=True)
+        styles = {
+            "regressed": "bold red",
+            "changed": "bold yellow",
+            "improved": "bold green",
+            "unchanged": "bold",
+        }
+        console.print(
+            Text(
+                f"Setup check: {comparison.outcome.upper()}",
+                style=styles[comparison.outcome],
+            )
+        )
+        console.print(
+            f"Errors {comparison.base_errors} -> {comparison.errors}, "
+            f"warnings {comparison.base_warnings} -> {comparison.warnings}; "
+            f"{len(comparison.introduced)} introduced, "
+            f"{len(comparison.resolved)} resolved, {comparison.unchanged} unchanged."
+        )
+        for finding in comparison.introduced:
+            console.print(_finding_line("+", finding))
+        for finding in comparison.resolved:
+            console.print(_finding_line("-", finding))
+        for change in comparison.checks:
+            console.print(
+                Text(
+                    _display_path(
+                        f"    {change.title}: {change.base or 'not run'} -> "
+                        f"{change.current or 'not run'}"
+                    )
+                )
+            )
+    if comparison.fails(fail_on.value):
+        raise typer.Exit(1)
 
 
 def _finding_line(sign: str, finding: Finding) -> Text:
@@ -841,6 +925,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "onboard",
         "card",
         "watch",
+        "pr",
         "plugins",
         "fix",
         "snapshot",

@@ -11,6 +11,7 @@ repodoctor/
   plugins.py     Public plugin API, opt-in loading, and output validation
   health.py      Shareable health card data, SVG, and Markdown
   monitor.py     Polling file fingerprints, rescans, and finding changes
+  pull_request.py Base report validation, comparison, and safe Markdown
   onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
@@ -43,6 +44,10 @@ Live monitoring polls file metadata, never contents, under the same
 directory, symlink, and entry limits as the scanners, and rescans with the
 normal diagnostic engine. With `--record` it saves checkpoints through the
 existing history module, which keeps retention and deduplication.
+
+Pull Request Doctor compares a scan with a saved base report rather than
+reading Git. The base file is untrusted: it is size-limited and validated,
+and finding text is escaped before it reaches pull request Markdown.
 
 Health cards reduce a report to aggregate results with fixed check labels,
 then render SVG and Markdown from that data with escaped text. The CLI, API,
