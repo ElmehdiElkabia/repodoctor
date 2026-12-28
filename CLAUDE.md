@@ -14,7 +14,7 @@ dashboard served by that API, and a read-only stdio MCP server.
 
 | Path | Responsibility |
 | --- | --- |
-| `repodoctor/checks/` | Independent probes: Python, Node.js, environment names, ports, Docker, trusted tool lookup |
+| `repodoctor/checks/` | Independent probes: Python, Node.js, environment names, ports, Docker, security (Feature 09), trusted tool lookup |
 | `repodoctor/project.py` | Manifest loading and `[tool.repodoctor]` / `repodoctor.toml` configuration |
 | `repodoctor/diagnostics.py` | Runs applicable checks and builds the typed `Report` |
 | `repodoctor/models.py` | Report, finding, and check result types shared by CLI and API |
@@ -87,6 +87,12 @@ dashboard checks plus e2e, and a wheel smoke test.
   snapshots and exports on their allowlisted schemas.
 - Bound file reads and enumeration, and skip symlinks, as the existing checks
   do.
+- Prefer reading Git data files directly over running `git` in a scanned
+  repository, as `checks/security.py` does: repository config can make some
+  Git commands execute programs. The Time Machine's `git rev-parse` HEAD
+  probe is the only existing invocation; do not add others without review.
+- Keep credential-shaped strings out of tracked files, including tests;
+  assemble synthetic tokens at runtime as `tests/test_security.py` does.
 - The API binds to `127.0.0.1`, validates Host and Origin, and never accepts
   client-chosen scan paths. Keep new endpoints within those rules.
 - MCP tools stay read-only and scoped to the startup directory: no path

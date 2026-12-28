@@ -20,7 +20,9 @@ COMPOSE_FILES = (
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
-def read_file(path: Path, *, dir_fd: int | None = None) -> bytes:
+def read_file(
+    path: Path, *, dir_fd: int | None = None, limit: int = _MAX_FILE_BYTES
+) -> bytes:
     """Read a bounded regular file without opening pipes or following links."""
     if not stat.S_ISREG(os.stat(path, dir_fd=dir_fd, follow_symlinks=False).st_mode):
         raise OSError("Not a regular file")
@@ -29,8 +31,8 @@ def read_file(path: Path, *, dir_fd: int | None = None) -> bytes:
     with os.fdopen(os.open(path, flags, dir_fd=dir_fd), "rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise OSError("Not a regular file")
-        data = stream.read(_MAX_FILE_BYTES + 1)
-    if len(data) > _MAX_FILE_BYTES:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
         raise OSError("File exceeds scan size limit")
     return data
 
@@ -53,6 +55,8 @@ class Project:
     config_path: str = "pyproject.toml"
     python_dependencies: dict[str, str] = field(default_factory=dict)
     docker: bool = False
+    security: bool = True
+    security_exclude: tuple[str, ...] = ()
 
     def has_file(self, name: str) -> bool:
         path = self.root / name
@@ -207,6 +211,38 @@ def load_project(root: Path) -> Project:
                 "Docker setting must be a Boolean",
                 config_path,
                 recommendation="Set docker to true or false.",
+            )
+        )
+    security = config.get("security", True)
+    exclude = config.get("security_exclude", [])
+    if isinstance(security, bool):
+        project.security = security
+    else:
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-security-setting",
+                "Security setting must be a Boolean",
+                config_path,
+                recommendation="Set security to true or false.",
+            )
+        )
+    if (
+        isinstance(exclude, list)
+        and len(exclude) <= 64
+        and all(
+            isinstance(pattern, str) and 0 < len(pattern) <= 256 for pattern in exclude
+        )
+    ):
+        project.security_exclude = tuple(exclude)
+    else:
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-security-setting",
+                "Expected up to 64 security_exclude path patterns",
+                config_path,
+                recommendation='Set security_exclude to a TOML array of glob strings such as "tests/fixtures/*".',
             )
         )
     project.docker = (

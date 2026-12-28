@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 
-from .compose import Compose, Port, read_compose
+from .compose import Compose, Port
 from .graph_models import (
     ComponentKind,
     ComponentState,
@@ -165,6 +165,12 @@ def _frameworks(
     return backend_ids
 
 
+def data_store(image: str | None) -> str | None:
+    """Return the technology name of a recognized data store image."""
+    store = _DATA_STORES.get(_image_store(image))
+    return store[0] if store else None
+
+
 def _image_store(image: str | None) -> str:
     if not image or "$" in image:
         return ""
@@ -268,9 +274,9 @@ def discover(
     project: Project,
     checks: Sequence[CheckResult],
     port_findings: dict[int, tuple[int, ...]],
+    compose: Compose | None,
 ) -> DependencyMap:
     graph = _Graph(project.findings, checks)
-    compose = read_compose(project)
     if project.kinds or project.ports or project.docker or compose is not None:
         graph.checked(
             GraphNode(

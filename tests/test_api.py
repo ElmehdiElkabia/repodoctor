@@ -66,6 +66,7 @@ async def test_api_report_and_dashboard_assets(
         "python-runtime": "warning",
         "environment": "failed",
         "python-source": "failed",
+        "security": "passed",
     }
     assert sorted(
         index for check in checks.values() for index in check["finding_indexes"]

@@ -2,7 +2,7 @@
 
 ```text
 repodoctor/
-  checks/       Python, Node.js, environment, port, and Docker probes
+  checks/       Python, Node.js, environment, port, Docker, and security probes
   project.py    Repository metadata and diagnostic configuration
   models.py     Typed findings and reports shared by CLI and API
   diagnostics.py
@@ -67,6 +67,10 @@ dashboard requests a scan only from a localhost origin after a user action.
 - Projects are read as data. The engine skips symlinked source files and
   directories, reads bounded regular files, and ignores common generated
   directories. It compiles Python source in memory without executing it.
+- The security check parses the Git index as bounded data instead of running
+  `git`, because repository configuration can make Git commands execute
+  programs. It rejects index paths that are absolute, contain `..`, or pass
+  through symlinked directories, and never stores matched values.
 - Runtime and Docker probes use fixed arguments, a three-second timeout, an
   isolated working directory, and an environment allowlist. The executable
   lookup trusts the operator's absolute PATH entries outside the selected

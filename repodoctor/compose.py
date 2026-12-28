@@ -21,6 +21,8 @@ class Port:
     published: int | None
     protocol: str
     ipv4_loopback: bool = True
+    publishes: bool = False
+    host_ip: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,8 @@ def _ports(entries: list[object], exposed: bool = False) -> Iterator[Port]:
                 _port_number(raw_host),
                 protocol,
                 bind_address in (None, "", "0.0.0.0", "127.0.0.1"),
+                not exposed,
+                bind_address if isinstance(bind_address, str) else None,
             )
 
 

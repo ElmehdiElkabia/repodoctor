@@ -59,6 +59,7 @@ recipe for producing an occupied port without installing the demo dependencies.
 | Environment | Compares names from `.env.example`, `.env.sample`, and `.env.template` with names available in the shell and local `.env`. Values stay out of reports. |
 | Ports and Docker | Probes configured TCP ports and checks the default local Docker daemon when Docker is enabled or a Dockerfile or Compose file is present. |
 | Python source | Checks syntax with the active interpreter without executing project source. |
+| Security | Finds credential patterns in committed files, sensitive files tracked by Git, and Compose data stores published beyond loopback. See [Security Doctor](#security-doctor). |
 
 Configure TCP ports and Docker in the target project’s `pyproject.toml`.
 
@@ -69,7 +70,9 @@ docker = true
 ```
 
 Those fields can also appear at the top level of `repodoctor.toml`, which takes
-precedence. Set `docker = false` if containers are optional.
+precedence. Set `docker = false` if containers are optional. The security
+check is on by default; see [Security Doctor](#security-doctor) for
+`security` and `security_exclude`.
 
 ## Local dashboard
 
@@ -129,6 +132,46 @@ The CLI and API JSON include `root_causes.hypotheses`, with references into
 [local port-conflict demo](examples/README.md#root-cause-explorer) for a
 reproducible cascade. Service availability and request failures require
 separate evidence. A graph path describes what could be affected at startup.
+
+## Security Doctor
+
+Every scan includes a **Security** check. It reads files as data, never runs
+`git` or project code, and reports the rule, file, and line without the
+matched value.
+
+| Finding | Severity | Detection |
+| --- | --- | --- |
+| `exposed-secret` | Error | A high-confidence credential format: private key blocks and AWS, GitHub, GitLab, Slack, Stripe live, Google API, npm, PyPI, Anthropic, and OpenAI keys. Obvious placeholders and documentation examples are skipped. |
+| `tracked-secret-file` | Error | A local `.env` file (templates excluded), SSH private key, `.netrc`, `.git-credentials`, `.pgpass`, AWS credentials file, or `.p12`, `.pfx`, `.jks`, or `.keystore` file tracked by Git. |
+| `exposed-data-service` | Warning | A Compose PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, or Memcached service that publishes a port without a loopback host address. |
+
+In a Git checkout, RepoDoctor reads the Git index directly and scans tracked
+and staged files as they exist in the working tree, so untracked and ignored
+files such as a local `.env` stay out of scope. It supports index versions
+2 to 4 with SHA-1 or SHA-256 object names. For a split or sparse index, a
+`.git` file it cannot follow, or a corrupt index, it reports
+`git-index-unverified` and scans the working tree instead. Outside Git it
+scans the working tree, skipping hidden and generated directories, symlinks,
+and local `.env` files. Binary files and files over 2 MiB are skipped. A scan
+covers at most 50,000 files, 64 MiB, and 100 findings, then reports
+`security-scan-limited`.
+
+Exclude test fixtures or vendored files with glob patterns relative to the
+scanned root. A `*` also matches `/`, and a trailing `/` excludes a
+directory. Set `security = false` to turn the check off.
+
+```toml
+[tool.repodoctor]
+security_exclude = ["tests/fixtures/", "docs/*.md"]
+```
+
+Treat a reported credential as compromised: rotate it with the provider,
+remove it from the file, and load it from the environment or a secret
+manager. Removing a value from the latest commit leaves it in Git history.
+Security findings appear in Smart Repair as manual actions. The Root Cause
+Explorer leaves them out, because they do not explain a startup failure.
+Dependency vulnerability advisories need an advisory database and are
+outside this offline check.
 
 ## Smart Repair Mode
 

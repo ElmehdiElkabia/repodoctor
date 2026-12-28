@@ -3,8 +3,9 @@
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from .checks import environments, node
+from .checks import environments, node, security
 from .checks import python as python_checks
+from .compose import read_compose
 from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
 from .project import Project, load_project, validate_root
@@ -94,9 +95,16 @@ def diagnose(path: str | Path = ".") -> Report:
     if files_checked or len(findings) > start:
         record("python-source", "Python source", start)
     start = len(findings)
-    dependency_map = discover(project, checks, port_findings)
+    compose = read_compose(project)
+    dependency_map = discover(project, checks, port_findings, compose)
     if len(findings) > start:
         record("dependency-map", "Dependency map", start)
+    if project.security:
+        run(
+            "security",
+            "Security",
+            lambda project: security.check_security(project, compose),
+        )
     return Report(
         project.root,
         files_checked,
