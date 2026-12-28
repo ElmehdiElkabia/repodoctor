@@ -8,9 +8,9 @@ rules.
 
 ## Architecture
 
-RepoDoctor is a local-first diagnostics tool. One Python engine serves three
-presentations: a Typer/Rich CLI, a FastAPI loopback API, and a Next.js static
-dashboard served by that API.
+RepoDoctor is a local-first diagnostics tool. One Python engine serves four
+presentations: a Typer/Rich CLI, a FastAPI loopback API, a Next.js static
+dashboard served by that API, and a read-only stdio MCP server.
 
 | Path | Responsibility |
 | --- | --- |
@@ -25,6 +25,7 @@ dashboard served by that API.
 | `repodoctor/environment_history.py`, `history_analysis.py` | SQLite checkpoint timeline (Feature 05) |
 | `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
+| `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
 | `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e) |
 | `examples/` | Intentionally broken demo projects used by tests and docs |
 
@@ -50,7 +51,7 @@ verified feature status.
 Python (Python 3.11+):
 
 ```sh
-python -m pip install -e '.[dev,dashboard]'
+python -m pip install -e '.[dev,dashboard,mcp]'
 python -m pytest
 ruff check .
 ruff format --check repodoctor tests examples
@@ -88,6 +89,8 @@ dashboard checks plus e2e, and a wheel smoke test.
   do.
 - The API binds to `127.0.0.1`, validates Host and Origin, and never accepts
   client-chosen scan paths. Keep new endpoints within those rules.
+- MCP tools stay read-only and scoped to the startup directory: no path
+  arguments, no repair execution, no checkpoint writes.
 - Repairs run only allowlisted edits after explicit consent, with backups;
   never invoke a shell from repair code.
 - Do not commit `.env` files, state directories, test artifacts, or build

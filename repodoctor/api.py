@@ -3,12 +3,11 @@
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -18,8 +17,7 @@ from . import environment_history
 from .diagnostics import diagnose
 from .models import Report
 from .project import parse_json, validate_root
-from .repair_plans import build_plan, prepare_edit
-from .repairs import history
+from .repairs import overview
 from .snapshot_diff import compare
 from .snapshot_models import MAX_SNAPSHOT_BYTES, SnapshotError, parse_snapshot
 
@@ -92,31 +90,11 @@ def create_app(path: str | Path, assets: Path | None = None) -> FastAPI:
     @app.post("/api/repairs")
     def repairs(request: Request) -> JSONResponse:
         with scan_report(request) as report:
-            actions = build_plan(report, prepare_edit(report))
-            findings = report.to_dict()["findings"]
-            actions = tuple(
-                replace(action, path=findings[action.finding_indexes[0]]["path"])
-                for action in actions
-            )
             try:
-                runs = history(root)
+                payload = overview(root, report)
             except (OSError, RuntimeError, ValueError, TypeError) as error:
                 raise HTTPException(500, "Repair history is unavailable") from error
-            payload = {
-                "findings": findings,
-                "actions": actions,
-                "history": [
-                    {
-                        key: value
-                        for key, value in asdict(run).items()
-                        if key not in {"backup_digest", "replacement_digest"}
-                    }
-                    for run in runs
-                ],
-            }
-            return JSONResponse(
-                jsonable_encoder(payload), headers={"Cache-Control": "no-store"}
-            )
+            return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/snapshots/compare")
     async def compare_snapshots(request: Request) -> JSONResponse:

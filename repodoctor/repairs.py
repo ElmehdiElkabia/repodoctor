@@ -10,14 +10,20 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from uuid import uuid4
 
 from .diagnostics import diagnose
 from .local_state import StateError, state_directory
 from .models import Report
 from .project import read_file
-from .repair_plans import CONFIG_FILES, Change, PreparedEdit, prepare_edit
+from .repair_plans import (
+    CONFIG_FILES,
+    Change,
+    PreparedEdit,
+    build_plan,
+    prepare_edit,
+)
 
 if os.name == "posix":
     import fcntl
@@ -86,6 +92,28 @@ def history(root: Path) -> tuple[RepairRun, ...]:
     except FileNotFoundError:
         return ()
     return tuple(sorted(runs, key=lambda run: (run.timestamp, run.id), reverse=True))
+
+
+def overview(root: Path, report: Report) -> dict[str, Any]:
+    """Return a read-only repair plan and sanitized execution history."""
+    findings = report.to_dict()["findings"]
+    actions = [
+        asdict(replace(action, path=findings[action.finding_indexes[0]]["path"]))
+        for action in build_plan(report, prepare_edit(report))
+    ]
+    runs = [
+        {
+            key: value
+            for key, value in asdict(run).items()
+            if key not in {"backup_digest", "replacement_digest"}
+        }
+        for run in history(root)
+    ]
+    # A JSON round trip turns tuples into lists for every consumer.
+    payload: dict[str, Any] = json.loads(
+        json.dumps({"findings": findings, "actions": actions, "history": runs})
+    )
+    return payload
 
 
 def _atomic_write(

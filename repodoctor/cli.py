@@ -527,6 +527,24 @@ def dashboard(
     uvicorn.run(server, host="127.0.0.1", port=port, proxy_headers=False)
 
 
+@app.command()
+def mcp(path: ProjectPath = Path(".")) -> None:
+    """Serve read-only diagnostics to AI agents over MCP on stdio."""
+    try:
+        from .mcp_server import create_server
+    except ImportError:
+        typer.echo(
+            "Install the MCP extra with pip install 'repodoctor[mcp]'.", err=True
+        )
+        raise typer.Exit(2) from None
+    try:
+        server = create_server(path)
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"Could not start MCP server: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    server.run("stdio")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     # Support the original "repodoctor [PATH] [--json]" invocation.
@@ -538,6 +556,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "history",
         "diff",
         "dashboard",
+        "mcp",
         "--help",
         "-h",
     }:

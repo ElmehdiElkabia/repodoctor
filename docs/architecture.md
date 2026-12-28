@@ -15,6 +15,7 @@ repodoctor/
   history_analysis.py     Assessed health and checkpoint transitions
   cli.py
   api.py
+  mcp_server.py  Read-only MCP tools over stdio
 apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
 tests/          Engine, CLI, and API tests
 .github/        Continuous integration
@@ -48,6 +49,11 @@ without duplicating content. Timeline and export reads use bounded pages or
 streamed rows. The localhost API can capture and compare checkpoints, while
 retention and deletion are CLI operations.
 
+The MCP server wraps the same engine functions as the API in read-only
+tools. It uses the official MCP Python SDK, an optional dependency, and the
+stdio transport, so only the process that launched it can send requests.
+Repair overviews come from one helper shared with the API.
+
 The dashboard is a Next.js static export served by FastAPI. The browser uses
 the same origin for assets and API requests. Node.js is needed to build the
 dashboard, and the Python process serves the finished assets. The CLI is
@@ -74,6 +80,10 @@ dashboard requests a scan only from a localhost origin after a user action.
   cross-origin browser scans, and runs one scan at a time for the startup
   directory. API clients cannot choose arbitrary paths or submit scan
   settings. Use dashboard assets from a trusted RepoDoctor build.
+- The MCP server is bound to the directory given at startup, offers no path
+  arguments or write operations, and serializes scans with a lock. Its tools
+  return the same sanitized reports without environment values, but names
+  and paths reach the client's model.
 - Reports include local paths, dependency names, and environment variable
   names. Results live in process memory or in report exports the operator
   chooses to write. The scanner and dashboard keep reports local.

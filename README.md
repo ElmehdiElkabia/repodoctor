@@ -275,11 +275,58 @@ checkpoint references them. Exports contain versioned snapshots and checkpoint
 metadata, with environment variable names and presence only. Captures happen
 on demand, and the timeline is for investigation.
 
+## MCP server
+
+Give AI coding agents the same diagnostics over the
+[Model Context Protocol](https://modelcontextprotocol.io). Install the
+optional extra in the environment you want to diagnose, because the Python
+dependency check uses the interpreter that runs RepoDoctor.
+
+```sh
+python -m pip install '.[mcp]'
+repodoctor mcp /path/to/project
+```
+
+The server speaks MCP over stdio and is meant to be launched by an MCP
+client. For Claude Code, run
+`claude mcp add repodoctor -- /path/to/.venv/bin/repodoctor mcp /path/to/project`.
+Clients that use a JSON configuration accept the same command:
+
+```json
+{
+  "mcpServers": {
+    "repodoctor": {
+      "command": "/path/to/.venv/bin/repodoctor",
+      "args": ["mcp", "/path/to/project"]
+    }
+  }
+}
+```
+
+| Tool | Result |
+| --- | --- |
+| `scan_repository` | The `repodoctor scan --json` report, including findings, recommended actions, the dependency map, and root causes. |
+| `plan_repairs` | A fresh Smart Repair plan with change previews and repair history, matching `POST /api/repairs`. |
+| `list_checkpoints` | The environment timeline, newest first. Pass `before` to page. |
+| `compare_checkpoints` | A comparison of two checkpoint IDs, or of the two most recent checkpoints when both are omitted. |
+| `compare_snapshots` | A comparison of two snapshot file contents from `repodoctor snapshot --output`, up to 512 KiB each. |
+
+Every tool is read-only and works on the directory given at startup. Tools
+take no path arguments, run one scan at a time, and never apply repairs,
+record checkpoints, install software, or execute project code. Apply
+repairs and record checkpoints with the CLI. Reports include local paths,
+dependency names, and environment variable names, never their values, and
+the MCP client passes them to its model. Some clients start servers with a
+reduced environment; set `XDG_STATE_HOME` in the client's server
+configuration if you use a custom state directory for history and repairs.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     terminal["Terminal and JSON CLI"] --> engine["Shared diagnostic engine"]
+    agent["MCP client"] -->|"stdio"| mcp["Read-only MCP server"]
+    mcp --> engine
     browser["Local dashboard in browser"] -->|"POST /api/scan"| api["FastAPI on 127.0.0.1"]
     api --> engine
     engine --> files["Static manifests, source and env names"]
@@ -287,7 +334,8 @@ flowchart LR
     engine --> report["Typed report and recommendations"]
 ```
 
-The Typer/Rich CLI and the FastAPI dashboard share the same Python checks.
+The Typer/Rich CLI, the FastAPI dashboard, and the stdio MCP server share
+the same Python checks.
 The Next.js dashboard builds to static files served by FastAPI on the same
 origin. See the [architecture and release audit](docs/architecture.md) for the
 module layout and trust boundaries.

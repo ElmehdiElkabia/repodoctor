@@ -13,7 +13,7 @@ Fork and clone the repository, then create a branch from `main`. Use Python
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev,dashboard]'
+python -m pip install -e '.[dev,dashboard,mcp]'
 ```
 
 On Windows PowerShell, use `py -3 -m venv .venv` and

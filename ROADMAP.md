@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (81 Pytest tests and
+verified against the source, the CLI, and the test suites (90 Pytest tests and
 8 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -25,7 +25,7 @@ not. **Not started** means no implementation exists.
 | 04 | Works on My Machine Mode | Done | `repodoctor snapshot --output` and `repodoctor diff A B`; schema v1 with strict import; dashboard **Compare**; `tests/test_snapshots.py`, `snapshot-comparison.spec.ts` |
 | 05 | Environment Time Machine | Done | SQLite checkpoints, `history` retention/delete/export, `diff --previous/--from/--to`; dashboard **History**; `tests/test_environment_history.py`, `environment-history.spec.ts` |
 | 06 | Live Environment Monitoring | Not started | Scans and checkpoints are on demand only; no watcher or scheduled capture |
-| 07 | MCP Server | Not started | No MCP transport or tool definitions |
+| 07 | MCP Server | Done | `repodoctor mcp` on stdio with the optional `[mcp]` extra; five read-only tools for scans, repair plans, checkpoints, and snapshot comparison; `tests/test_mcp_server.py` |
 | 08 | Pull Request Doctor | Not started | No Git diff or pull request analysis |
 | 09 | Security Doctor | Not started | Security hardening covers RepoDoctor itself (redaction, loopback API, bounded reads); no checks for secrets, vulnerable dependencies, or insecure configuration in scanned projects |
 | 10 | Automatic Onboarding Guide | Partial | `explain` gives per-finding next steps and Smart Repair orders manual actions; no generated end-to-end setup guide |
@@ -40,12 +40,12 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**07 — MCP Server.** It exposes the existing engine (scan, root causes,
-repair plans, snapshot diffs) to AI coding agents over a local stdio
-transport without new diagnostic logic, fits the architecture rule of keeping
-checks independent of presentation, and can reuse the API's guarantees: no
-client-chosen arbitrary paths without explicit configuration, read-only by
-default, and name-only environment reporting.
+**09 — Security Doctor.** It extends the diagnostic engine with checks that
+fit the existing model: committed `.env` files and private-key or token
+patterns reported by location and rule only, insecure configuration such as
+Docker services published on all interfaces, and dependency advisories from
+lockfiles when an offline or opt-in data source is available. Findings flow
+unchanged to the CLI, API, dashboard, root causes, and MCP server.
 
 ## Known gaps carried forward
 

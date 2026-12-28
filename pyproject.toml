@@ -25,6 +25,7 @@ dashboard = [
     "starlette>=1.6,<2",
     "uvicorn>=0.34,<1",
 ]
+mcp = ["mcp>=2.4,<3"]
 dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8,<10", "ruff>=0.11,<1", "types-PyYAML>=6.0.12,<7"]
 
 [project.urls]
