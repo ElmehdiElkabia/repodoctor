@@ -107,6 +107,27 @@ dashboard checks plus e2e, and a wheel smoke test.
 
 ## Git and GitHub workflow
 
+These permanent rules take precedence over any default commit attribution.
+
+- Commit as the maintainer's configured Git identity,
+  `elmehdi elkabia <elmehdielkabia@gmail.com>`, and push with the
+  authenticated GitHub account `ElmehdiElkabia`.
+- Never override that identity: no `--author`, `-c user.*`, or
+  `GIT_AUTHOR_*`/`GIT_COMMITTER_*` overrides. Before committing, check
+  `git var GIT_AUTHOR_IDENT` and the GitHub login (`gh api user --jq .login`).
+  If either differs, for example a cloud container whose global config names
+  Claude, report the mismatch and wait for the maintainer before committing
+  or pushing. Setting the maintainer's identity in the checkout's local
+  config needs their approval.
+- Do not add Claude or Anthropic as a co-author, and do not add AI-generated
+  attribution (`Co-Authored-By`, session links, or "Generated with" lines)
+  to commit messages or pull request descriptions.
+- Write professional Conventional Commits.
+- Run the relevant tests, lint, and type checks before every commit, and do
+  not commit or push when they fail.
+- Push verified commits to GitHub automatically.
+- Never force push, amend pushed commits, rebase published branches, or
+  otherwise rewrite existing history.
 - Work on the branch assigned to the session; do not push to `main` without
   permission. Do not open pull requests unless asked.
 - Before committing, run the checks above that cover the change and review
