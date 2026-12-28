@@ -10,6 +10,7 @@ repodoctor/
   onboarding.py  Ordered setup checklist and Markdown export
   plugins.py     Public plugin API, opt-in loading, and output validation
   health.py      Shareable health card data, SVG, and Markdown
+  monitor.py     Polling file fingerprints, rescans, and finding changes
   onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
@@ -37,6 +38,11 @@ metadata, check results, and Compose declarations. Step details and commands
 come from repository files and fixed templates; statuses and finding links
 come from the scan. Script and entry point names are validated before they
 appear in a command, and the guide never runs commands.
+
+Live monitoring polls file metadata, never contents, under the same
+directory, symlink, and entry limits as the scanners, and rescans with the
+normal diagnostic engine. With `--record` it saves checkpoints through the
+existing history module, which keeps retention and deduplication.
 
 Health cards reduce a report to aggregate results with fixed check labels,
 then render SVG and Markdown from that data with escaped text. The CLI, API,

@@ -19,7 +19,9 @@ from rich.text import Text
 from . import environment_history
 from .diagnostics import diagnose
 from .health import badge_svg, build_card, card_markdown, card_svg
-from .models import Report
+from .models import Finding, Report
+from .monitor import MAX_ENTRIES, Event
+from .monitor import watch as monitor_watch
 from .onboarding import to_markdown
 from .onboarding_models import PHASES
 from .plugins import installed
@@ -432,6 +434,122 @@ def _snapshot_error(error: Exception) -> None:
     raise typer.Exit(2) from None
 
 
+def _finding_line(sign: str, finding: Finding) -> Text:
+    style = "red" if finding.severity == "error" else "yellow"
+    if sign == "-":
+        style = "green"
+    location = finding.path + (f":{finding.line}" if finding.line else "")
+    return Text(
+        _display_path(
+            f"    {sign} {finding.severity.upper()} {finding.code}: "
+            f"{finding.message} ({location})"
+        ),
+        style=style,
+    )
+
+
+def _render_event(console: Console, event: Event) -> None:
+    stamp = datetime.fromisoformat(event.time).astimezone().strftime("%H:%M:%S")
+    totals = (
+        f"{event.errors} error{'' if event.errors == 1 else 's'}, "
+        f"{event.warnings} warning{'' if event.warnings == 1 else 's'}"
+    )
+    if event.kind == "baseline":
+        console.print(
+            Text(
+                _display_path(f"[{stamp}] Watching {event.report.root}: {totals}. ")
+                + "Press Ctrl+C to stop."
+            )
+        )
+        if event.watch_limited:
+            console.print(
+                Text(
+                    f"    File watching covers the first {MAX_ENTRIES} entries; "
+                    "interval rescans still cover the whole repository.",
+                    style="yellow",
+                )
+            )
+    else:
+        cause = "Files changed" if event.trigger == "files" else "Rescan"
+        line = Text(f"[{stamp}] {cause}: ")
+        if event.regression:
+            line.append("REGRESSION ", style="bold red")
+        elif not event.errors:
+            line.append("NO ERRORS ", style="bold green")
+        line.append(
+            f"{len(event.added)} new, {len(event.resolved)} resolved. Now {totals}."
+        )
+        console.print(line)
+        for finding in event.added:
+            console.print(_finding_line("+", finding))
+        for finding in event.resolved:
+            console.print(_finding_line("-", finding))
+    if event.checkpoint is not None and event.checkpoint_reused:
+        console.print(
+            Text(f"    Environment unchanged since checkpoint {event.checkpoint}.")
+        )
+    elif event.checkpoint is not None:
+        console.print(Text(f"    Checkpoint {event.checkpoint} recorded."))
+    if event.checkpoint_error:
+        console.print(Text(f"    {event.checkpoint_error}", style="yellow"))
+
+
+@app.command()
+def watch(
+    path: ProjectPath = Path("."),
+    interval: Annotated[
+        float,
+        typer.Option(min=0.5, max=3600, help="Seconds between file checks"),
+    ] = 2.0,
+    rescan: Annotated[
+        float,
+        typer.Option(
+            min=0,
+            max=86400,
+            help="Also rescan this often in seconds to catch runtime, service, "
+            "and port changes; 0 turns it off",
+        ),
+    ] = 60.0,
+    record: Annotated[
+        bool,
+        typer.Option(
+            help="Record an environment history checkpoint for each changed result"
+        ),
+    ] = False,
+    count: Annotated[
+        int | None,
+        typer.Option(min=1, help="Stop after this many scans, including the first"),
+    ] = None,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print one JSON event per line")
+    ] = False,
+) -> None:
+    """Rescan when files change and report new and resolved findings."""
+    if 0 < rescan < interval:
+        typer.echo("Use a --rescan of 0 or at least --interval.", err=True)
+        raise typer.Exit(2)
+    console = Console(highlight=False, soft_wrap=True)
+    last: Event | None = None
+    try:
+        for event in monitor_watch(
+            path, interval=interval, rescan=rescan, record=record, max_scans=count
+        ):
+            last = event
+            if json_output:
+                typer.echo(json.dumps(event.to_dict()))
+            else:
+                _render_event(console, event)
+    except KeyboardInterrupt:
+        if not json_output:
+            console.print("Stopped watching.")
+        return
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    if last is not None and last.report.has_errors:
+        raise typer.Exit(1)
+
+
 @app.command()
 def history(
     path: ProjectPath = Path("."),
@@ -722,6 +840,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "explain",
         "onboard",
         "card",
+        "watch",
         "plugins",
         "fix",
         "snapshot",

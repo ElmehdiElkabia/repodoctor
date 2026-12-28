@@ -379,7 +379,42 @@ Retention changes and deletions prompt before pruning unless `--yes` is
 supplied. Deleting history removes associated stored payloads once no
 checkpoint references them. Exports contain versioned snapshots and checkpoint
 metadata, with environment variable names and presence only. Captures happen
-on demand, and the timeline is for investigation.
+on demand, or on each result change with `repodoctor watch --record`, and
+the timeline is for investigation.
+
+## Live monitoring
+
+Keep RepoDoctor running while you work and see setup problems as they appear:
+
+```sh
+repodoctor watch
+repodoctor watch --record
+repodoctor watch --json --rescan 300
+```
+
+`watch` scans once, then checks file names, sizes, and modification times
+every two seconds without reading file contents. When files change, it waits
+until they stop changing, rescans, and prints only new and resolved
+findings. A new error is marked as a regression, and clearing the last error
+is marked as **NO ERRORS**. Runtimes, services, ports, and environment
+variables change outside the repository, so `watch` also rescans every 60
+seconds. Set `--rescan` to change that or to `0` to turn it off.
+
+| Option | Effect |
+| --- | --- |
+| `--interval SECONDS` | Time between file checks, from 0.5 to 3600 seconds (default 2). |
+| `--rescan SECONDS` | Time between rescans without file changes; `0` or at least the interval (default 60). |
+| `--record` | Record an Environment Time Machine checkpoint at the start and each time the findings change. |
+| `--count N` | Stop after N scans, including the first. |
+| `--json` | Print one JSON event per line with counts, `regression`, `added` and `resolved` findings, and the checkpoint. |
+
+Checkpoints hold the environment snapshot, not source findings, so a
+source-only change such as a syntax error reports that the environment is
+unchanged since the existing checkpoint. File watching skips hidden and
+dependency directories and symbolic links and covers the first 50,000
+entries; interval rescans still cover the whole repository. Press Ctrl+C to
+stop. With `--count`, the exit status follows the last scan like
+`repodoctor scan`.
 
 ## MCP server
 
