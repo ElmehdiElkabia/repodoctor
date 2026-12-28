@@ -1,0 +1,104 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+AGENTS.md defines the workflow, Git rules, commit format, and final report.
+This file adds project context for Claude Code and does not repeat those
+rules.
+
+## Architecture
+
+RepoDoctor is a local-first diagnostics tool. One Python engine serves three
+presentations: a Typer/Rich CLI, a FastAPI loopback API, and a Next.js static
+dashboard served by that API.
+
+| Path | Responsibility |
+| --- | --- |
+| `repodoctor/checks/` | Independent probes: Python, Node.js, environment names, ports, Docker, trusted tool lookup |
+| `repodoctor/project.py` | Manifest loading and `[tool.repodoctor]` / `repodoctor.toml` configuration |
+| `repodoctor/diagnostics.py` | Runs applicable checks and builds the typed `Report` |
+| `repodoctor/models.py` | Report, finding, and check result types shared by CLI and API |
+| `repodoctor/graph.py`, `graph_models.py`, `compose.py` | Dependency map discovery (Feature 01) |
+| `repodoctor/root_causes.py`, `cause_models.py` | Root Cause Explorer ranking (Feature 02) |
+| `repodoctor/repair_plans.py`, `repairs.py` | Smart Repair plans, approved edits, backups, rollback (Feature 03) |
+| `repodoctor/snapshots.py`, `snapshot_models.py`, `snapshot_diff.py` | Sanitized snapshots and comparison (Feature 04) |
+| `repodoctor/environment_history.py`, `history_analysis.py` | SQLite checkpoint timeline (Feature 05) |
+| `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
+| `repodoctor/cli.py`, `api.py` | Presentation layers only |
+| `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e) |
+| `examples/` | Intentionally broken demo projects used by tests and docs |
+
+See `docs/architecture.md` for trust boundaries and `ROADMAP.md` for
+verified feature status.
+
+## Conventions
+
+- Keep presentation out of the engine. Checks yield `Finding` objects with
+  stable codes; the CLI, API, and dashboard render the same report shape.
+- A report shape change updates `models.py`, the CLI JSON, the API, the
+  dashboard validators in `apps/dashboard/lib/`, and the tests together.
+- Python is strictly typed (`mypy --strict`) and formatted with Ruff.
+  Frontend code is TypeScript with ESLint.
+- Use synthetic fixtures in tests. Add demo projects under `examples/` only
+  when they reproduce a documented scenario.
+- Prefer extending existing modules over adding layers. Avoid placeholder or
+  simulated behavior in production paths; the landing page terminal demo is
+  the one labeled simulation.
+
+## Test and build commands
+
+Python (Python 3.11+):
+
+```sh
+python -m pip install -e '.[dev,dashboard]'
+python -m pytest
+ruff check .
+ruff format --check repodoctor tests examples
+mypy --strict repodoctor tests
+```
+
+Dashboard (Node.js 22.13+ in 22.x, or 24+):
+
+```sh
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run lint
+npm --prefix apps/dashboard run typecheck
+NEXT_TELEMETRY_DISABLED=1 npm --prefix apps/dashboard run build
+REPODOCTOR_PYTHON="$PWD/.venv/bin/python" npm --prefix apps/dashboard run test:e2e
+```
+
+The e2e suite starts `repodoctor dashboard` on port 18765 against
+`examples/dependency-map` and needs a built `apps/dashboard/out`. In cloud
+sessions the pinned Playwright browser may be absent; point a temporary,
+uncommitted config at the pre-installed Chromium with
+`launchOptions.executablePath` rather than installing another browser.
+
+Package build: `python -m build && python -m twine check --strict dist/*`.
+CI (`.github/workflows/ci.yml`) runs the Python matrix (3.11, 3.14), the
+dashboard checks plus e2e, and a wheel smoke test.
+
+## Security requirements
+
+- Never execute code from a scanned repository. Python source is compiled in
+  memory only; subprocess probes use fixed arguments, timeouts, an isolated
+  working directory, and an environment allowlist.
+- Report environment variable names and presence only, never values. Keep
+  snapshots and exports on their allowlisted schemas.
+- Bound file reads and enumeration, and skip symlinks, as the existing checks
+  do.
+- The API binds to `127.0.0.1`, validates Host and Origin, and never accepts
+  client-chosen scan paths. Keep new endpoints within those rules.
+- Repairs run only allowlisted edits after explicit consent, with backups;
+  never invoke a shell from repair code.
+- Do not commit `.env` files, state directories, test artifacts, or build
+  output.
+
+## Git and GitHub workflow
+
+- Work on the branch assigned to the session; do not push to `main` without
+  permission. Do not open pull requests unless asked.
+- Before committing, run the checks above that cover the change and review
+  `git diff --staged`.
+- When a PR is requested, fill in `.github/pull_request_template.md`.
+- Update `README.md`, `ROADMAP.md`, and `docs/architecture.md` when behavior,
+  inputs, or modules change.
