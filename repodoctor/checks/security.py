@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 from ..compose import Compose
 from ..graph import data_store
 from ..models import Finding
-from ..project import Project, read_file
+from ..project import Project, read_file, resolve_relative
 from .environments import ENV_TEMPLATES
 from .python import EXCLUDED_DIRECTORIES
 
@@ -237,15 +237,6 @@ def tracked_files(root: Path) -> list[str] | None:
     return parse_index(data)
 
 
-def _safe_relative(root: Path, relative: str) -> Path | None:
-    parts = relative.split("/")
-    if relative.startswith("/") or any(part in ("", ".", "..") for part in parts):
-        return None
-    path = root.joinpath(*parts)
-    # Refuse entries reached through symlinked directories.
-    return path if path.parent.resolve() == path.parent else None
-
-
 def _walk(root: Path) -> Iterator[str | None]:
     """Yield relative file paths, then None if the entry limit was reached."""
     directories = [root]
@@ -371,7 +362,7 @@ def check_security(project: Project, compose: Compose | None) -> Iterator[Findin
         relative = candidate
         if relative in flagged or _excluded(relative, exclude):
             continue
-        path = _safe_relative(root, relative)
+        path = resolve_relative(root, relative)
         if path is None:
             continue
         try:

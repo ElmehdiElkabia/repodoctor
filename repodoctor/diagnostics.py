@@ -1,8 +1,10 @@
 """Run static project checks and collect a single diagnostic report."""
 
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 
+from . import plugins
 from .checks import environments, node, security
 from .checks import python as python_checks
 from .compose import read_compose
@@ -106,6 +108,13 @@ def diagnose(path: str | Path = ".") -> Report:
             "Security",
             lambda project: security.check_security(project, compose),
         )
+    loaded, problems = plugins.load(project)
+    if project.plugins:
+        start = len(findings)
+        findings.extend(problems)
+        record("plugins", "Plugins", start)
+    for name, plugin in loaded:
+        run(f"plugin:{name}", plugin.title, partial(plugins.run, name, plugin))
     return Report(
         project.root,
         files_checked,

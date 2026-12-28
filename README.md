@@ -398,6 +398,59 @@ the MCP client passes them to its model. Some clients start servers with a
 reduced environment; set `XDG_STATE_HOME` in the client's server
 configuration if you use a custom state directory for history and repairs.
 
+## Plugins
+
+Add organization-specific checks with installed Python packages. A plugin
+registers a `repodoctor.plugins.Plugin` under the `repodoctor.checks` entry
+point group, and a project enables it by name:
+
+```toml
+[tool.repodoctor]
+plugins = ["codeowners"]
+
+[tool.repodoctor.plugin_settings.codeowners]
+severity = "error"
+```
+
+```sh
+python -m pip install ./examples/plugins/codeowners
+repodoctor plugins
+repodoctor scan .
+```
+
+A plugin's `check` function receives a read-only `CheckContext` with the
+repository root, detected project kinds, its settings table, and
+`read_text()`, which reads UTF-8 files under 2 MiB inside the repository
+without following symlinks. It yields `Finding` objects. Each enabled plugin
+becomes its own check. RepoDoctor prefixes finding codes with the plugin name,
+such as `codeowners:missing-codeowners`, so they never collide with built-in
+codes. Findings appear everywhere the report does, including Smart Repair,
+onboarding, the API, the dashboard, and the MCP server. The
+[example plugin](examples/plugins/codeowners/README.md) is a complete
+package to copy.
+
+Plugins run inside the RepoDoctor process with your permissions, so treat
+them like any other package in that environment:
+
+- A project can enable only plugins already installed in the environment that
+  runs RepoDoctor. Plugins it does not name are never imported, and
+  `repodoctor plugins` lists installed plugins without importing them.
+- Set `REPODOCTOR_NO_PLUGINS=1` to turn off every plugin on a machine.
+- A plugin that fails to import, targets another plugin API version, raises
+  an error, or returns invalid findings produces a warning instead of ending
+  the scan. Each plugin can report up to 100 findings. Error details stay
+  out of the report.
+- RepoDoctor validates finding codes, messages, and relative paths, but it
+  cannot sandbox plugin code or stop a plugin that hangs.
+
+| Finding | Meaning |
+| --- | --- |
+| `plugin-missing`, `plugin-ambiguous` | The named plugin is not installed, or more than one package provides it. |
+| `plugin-invalid` | The plugin could not be imported or does not provide a supported `Plugin`. |
+| `plugin-failed`, `plugin-invalid-finding`, `plugin-findings-limited` | The plugin raised an error, returned unusable findings, or exceeded the limit. |
+| `plugins-disabled` | `REPODOCTOR_NO_PLUGINS` is set. |
+| `invalid-plugins-setting` | `plugins` or `plugin_settings` has the wrong shape. |
+
 ## Architecture
 
 ```mermaid

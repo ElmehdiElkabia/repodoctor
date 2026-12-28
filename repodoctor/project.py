@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import stat
 import tomllib
 from dataclasses import dataclass, field
@@ -37,6 +38,20 @@ def read_file(
     return data
 
 
+def resolve_relative(root: Path, relative: str) -> Path | None:
+    """Map a slash-separated relative path inside root, refusing escapes.
+
+    Absolute paths, empty, "." and ".." segments, and paths that pass through
+    symlinked directories return None. Read the result with read_file, which
+    also refuses a symlinked final component.
+    """
+    parts = relative.split("/")
+    if relative.startswith("/") or any(part in ("", ".", "..") for part in parts):
+        return None
+    path = root.joinpath(*parts)
+    return path if path.parent.resolve() == path.parent else None
+
+
 def validate_root(path: str | Path) -> Path:
     root = Path(path).resolve(strict=True)
     if not root.is_dir():
@@ -57,6 +72,8 @@ class Project:
     docker: bool = False
     security: bool = True
     security_exclude: tuple[str, ...] = ()
+    plugins: tuple[str, ...] = ()
+    plugin_settings: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def has_file(self, name: str) -> bool:
         path = self.root / name
@@ -131,6 +148,47 @@ def _load_manifest(project: Project, filename: str) -> dict[str, Any]:
         )
         return {}
     return parsed
+
+
+_PLUGIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
+
+
+def _load_plugin_settings(project: Project, config: dict[str, Any]) -> None:
+    plugins = config.get("plugins", [])
+    settings = config.get("plugin_settings", {})
+    if not (
+        isinstance(plugins, list)
+        and len(plugins) <= 32
+        and all(
+            isinstance(name, str) and _PLUGIN_NAME.fullmatch(name) for name in plugins
+        )
+    ):
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-plugins-setting",
+                "Expected up to 32 plugin names",
+                project.config_path,
+                recommendation='Set plugins to a TOML array of installed plugin names such as ["team-policy"].',
+            )
+        )
+        return
+    if not (
+        isinstance(settings, dict)
+        and all(isinstance(value, dict) for value in settings.values())
+    ):
+        project.findings.append(
+            Finding(
+                "error",
+                "invalid-plugins-setting",
+                "plugin_settings must contain one table per plugin",
+                project.config_path,
+                recommendation="Use [plugin_settings.<name>] tables for plugin options.",
+            )
+        )
+        return
+    project.plugins = tuple(dict.fromkeys(plugins))
+    project.plugin_settings = settings
 
 
 def load_project(root: Path) -> Project:
@@ -245,6 +303,7 @@ def load_project(root: Path) -> Project:
                 recommendation='Set security_exclude to a TOML array of glob strings such as "tests/fixtures/*".',
             )
         )
+    _load_plugin_settings(project, config)
     project.docker = (
         docker
         if isinstance(docker, bool)

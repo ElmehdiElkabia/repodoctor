@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (143 Pytest tests and
+verified against the source, the CLI, and the test suites (155 Pytest tests and
 9 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -31,7 +31,7 @@ not. **Not started** means no implementation exists.
 | 10 | Automatic Onboarding Guide | Done | `onboarding.py`; `repodoctor onboard` with terminal, `--json`, and committable `--markdown` output; `onboarding` in scan JSON; dashboard **Onboarding** tab; MCP `get_onboarding_guide`; `tests/test_onboarding.py`, `onboarding.spec.ts` |
 | 11 | Interactive Terminal UI | Not started | Rich renders static tables; no interactive TUI |
 | 12 | VS Code Extension | Not started | No extension package |
-| 13 | Plugin System | Not started | Checks are registered directly in `diagnostics.py`; no discovery or plugin API |
+| 13 | Plugin System | Done | `plugins.py`: `repodoctor.checks` entry points enabled by name with `plugins` and `plugin_settings`; validated, namespaced, capped findings; `REPODOCTOR_NO_PLUGINS`; `repodoctor plugins`; example package in `examples/plugins/codeowners`; `tests/test_plugins.py`. Plugin code is not sandboxed |
 | 14 | Shareable Health Cards | Not started | No card or badge export |
 | 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
 | 16 | Public Interactive Demo | Partial | Landing page has a labeled simulated terminal demo; the static site can be hosted, but there is no hosted demo of the dashboard features with sample reports |
@@ -40,13 +40,12 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**13 — Plugin System.** Checks are registered directly in `diagnostics.py`.
-A small, opt-in plugin interface for installed Python packages (entry points
-that yield the existing `Finding` type, enabled by name in the project's
-RepoDoctor configuration) would let teams add organization-specific checks
-while every presentation, root-cause analysis, repair plans, and onboarding
-pick them up unchanged. It needs a clear trust model, because plugins run
-code in the scanning process.
+**14 — Shareable Health Cards.** The report already has per-check statuses,
+sanitized snapshots, and name-only environment reporting. A health card
+would summarize a scan as a static SVG or Markdown badge and card (overall
+status, checks passed, blockers by category) that contains no paths, names,
+or values, so a project can show setup health in its README or pull
+requests.
 
 ## Known gaps carried forward
 

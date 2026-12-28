@@ -118,3 +118,9 @@ to highlight the same path. On the CLI the same evidence is available through
 The test observes the port conflict. The database, API, and web effects are
 hypotheses based on startup configuration. A running database
 might already own the port. Use Ctrl+C to stop the test listener.
+
+## Plugins
+
+[`plugins/codeowners`](plugins/codeowners/README.md) is an installable
+example plugin. See [Plugins](../README.md#plugins) for the plugin API and
+trust model.

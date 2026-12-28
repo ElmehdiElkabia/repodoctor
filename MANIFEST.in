@@ -13,3 +13,6 @@ include examples/dependency-map/compose.yaml
 include examples/dependency-map/Dockerfile
 include examples/dependency-map/app.py
 include examples/dependency-map/repodoctor.toml
+include examples/plugins/codeowners/README.md
+include examples/plugins/codeowners/pyproject.toml
+include examples/plugins/codeowners/repodoctor_codeowners.py

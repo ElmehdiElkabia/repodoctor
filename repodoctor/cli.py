@@ -19,7 +19,8 @@ from .diagnostics import diagnose
 from .models import Report
 from .onboarding import to_markdown
 from .onboarding_models import PHASES
-from .project import read_file, validate_root
+from .plugins import installed
+from .project import load_project, read_file, validate_root
 from .repair_plans import Change, build_plan, prepare_edit
 from .repairs import RepairRun, apply, rollback, rollback_preview
 from .repairs import history as repair_history
@@ -191,6 +192,53 @@ def onboard(
     console.print(
         f"{pending} step(s) need action. DONE and TODO reflect this machine; "
         "CHECK steps need manual confirmation."
+    )
+
+
+@app.command("plugins")
+def list_plugins(
+    path: ProjectPath = Path("."),
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """List installed plugins and the ones this project enables."""
+    try:
+        project = load_project(validate_root(path))
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    found = installed()
+    names = {item.name for item in found}
+    rows = [
+        {
+            "name": item.name,
+            "package": item.distribution,
+            "version": item.version,
+            "enabled": item.name in project.plugins,
+        }
+        for item in found
+    ]
+    missing = [name for name in project.plugins if name not in names]
+    if json_output:
+        typer.echo(json.dumps({"installed": rows, "missing": missing}, indent=2))
+        return
+    console = Console()
+    if rows:
+        table = Table("Plugin", "Package", "Enabled for project")
+        for row in rows:
+            package = f"{row['package'] or 'unknown'} {row['version'] or ''}".strip()
+            table.add_row(
+                Text(str(row["name"])),
+                Text(package),
+                Text("yes" if row["enabled"] else "no"),
+            )
+        console.print(table)
+    else:
+        console.print("No RepoDoctor plugins are installed.")
+    for name in missing:
+        console.print(Text(f"Enabled but not installed: {name}", style="yellow"))
+    console.print(
+        f"Enable plugins with plugins = [...] in {project.config_path}. "
+        "Plugins run with your permissions."
     )
 
 
@@ -628,6 +676,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "scan",
         "explain",
         "onboard",
+        "plugins",
         "fix",
         "snapshot",
         "history",

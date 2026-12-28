@@ -8,6 +8,7 @@ repodoctor/
   diagnostics.py
   repair_plans.py Verified repair rules and sanitized previews
   onboarding.py  Ordered setup checklist and Markdown export
+  plugins.py     Public plugin API, opt-in loading, and output validation
   onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
@@ -79,6 +80,11 @@ dashboard requests a scan only from a localhost origin after a user action.
   `git`, because repository configuration can make Git commands execute
   programs. It rejects index paths that are absolute, contain `..`, or pass
   through symlinked directories, and never stores matched values.
+- Plugins are installed packages that run in the RepoDoctor process. Project
+  configuration selects plugins by entry point name but cannot install or
+  locate code. Unnamed plugins are never imported, `REPODOCTOR_NO_PLUGINS`
+  disables them all, and plugin output is validated, namespaced, and capped.
+  Plugin code itself is trusted like the interpreter.
 - Runtime and Docker probes use fixed arguments, a three-second timeout, an
   isolated working directory, and an environment allowlist. The executable
   lookup trusts the operator's absolute PATH entries outside the selected
