@@ -10,20 +10,37 @@ same report in a local dashboard.
 
 ## Install
 
-Use Python 3.11 or newer. Install the CLI into a virtual environment from this
-repository.
+Use Python 3.11 or newer. Install the CLI from PyPI into a virtual
+environment.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install repodoctor-local
+```
+
+The package is named `repodoctor-local` because PyPI treats `repodoctor` as
+the same name as an unrelated project; the command is still `repodoctor`, and
+`python -m repodoctor` also runs it. On Windows PowerShell, create the
+environment with `py -3 -m venv .venv` and activate it with
+`.venv\Scripts\Activate.ps1`, then run the same pip command.
+
+Optional extras add the [dashboard](#local-dashboard), the
+[terminal UI](#terminal-ui), and the [MCP server](#mcp-server):
+`python -m pip install 'repodoctor-local[dashboard,tui,mcp]'`. The
+[VS Code extension](#vs-code-extension) is attached to each
+[GitHub release](https://github.com/ElmehdiElkabia/repodoctor/releases).
+
+To work on RepoDoctor or try the example projects, install from a checkout
+instead:
 
 ```sh
 git clone https://github.com/ElmehdiElkabia/repodoctor.git
 cd repodoctor
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install .
+python -m pip install -e .
 ```
-
-On Windows PowerShell, create the environment with `py -3 -m venv .venv` and
-activate it with `.venv\Scripts\Activate.ps1`, then run the same pip command.
-`python -m repodoctor` also runs the CLI.
 
 ## Quick start
 
@@ -98,8 +115,17 @@ when the site is not served from the domain root and upload
 
 ## Local dashboard
 
-Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or newer.
-From the checkout, install the optional API dependencies and build the frontend.
+The PyPI package includes the built dashboard, so install the extra and start
+it:
+
+```sh
+python -m pip install 'repodoctor-local[dashboard]'
+repodoctor dashboard /path/to/project
+```
+
+From a checkout, build the frontend first with Node.js 22.13 or later in the
+22.x line, or Node.js 24 or newer. A checkout's own build is served in
+preference to a bundled one.
 
 ```sh
 python -m pip install -e '.[dashboard]'
@@ -434,7 +460,7 @@ Browse a report interactively without leaving the terminal. Install the
 optional extra, then start the UI:
 
 ```sh
-python -m pip install '.[tui]'
+python -m pip install 'repodoctor-local[tui]'
 repodoctor tui
 repodoctor tui path/to/project --interval 5
 ```
@@ -534,7 +560,7 @@ summary:
 - uses: actions/setup-python@v5
   with:
     python-version: "3.12"
-- run: python -m pip install git+https://github.com/ElmehdiElkabia/repodoctor.git
+- run: python -m pip install 'repodoctor-local==0.2.*'
 - run: repodoctor scan base --json > base.json || test $? -eq 1
 - run: repodoctor pr head --base base.json --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
@@ -550,7 +576,7 @@ optional extra in the environment you want to diagnose, because the Python
 dependency check uses the interpreter that runs RepoDoctor.
 
 ```sh
-python -m pip install '.[mcp]'
+python -m pip install 'repodoctor-local[mcp]'
 repodoctor mcp /path/to/project
 ```
 
@@ -599,8 +625,10 @@ onboarding guide as Markdown and preview the repair plan; repairs are still
 applied with `repodoctor fix --interactive`.
 
 Scans run only in trusted workspaces, and a workspace's own settings cannot
-change the executable. The extension is not on the Marketplace yet. Build a
-`.vsix` package and install it with **Extensions: Install from VSIX…**:
+change the executable. The extension is not on the Marketplace yet. Download
+the `.vsix` package from a
+[GitHub release](https://github.com/ElmehdiElkabia/repodoctor/releases), or
+build one, and install it with **Extensions: Install from VSIX…**:
 
 ```sh
 cd apps/vscode-extension

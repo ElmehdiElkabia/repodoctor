@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (295 Pytest tests, 22 Playwright tests, and
+verified against the source, the CLI, and the test suites (300 Pytest tests, 22 Playwright tests, and
 16 extension tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -40,14 +40,20 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended step
 
-**Publish 0.2.0.** All 18 planned features are done, but the only published
-version is the 0.1.0 release candidate, so the demo, the README, and the pull
-request workflow example install from a Git URL. A release workflow (version
-bump, changelog, signed tags, `python -m build`, PyPI trusted publishing, and
-the VS Code extension package attached to the GitHub release) would let users
-install what the documentation describes. After that, new work can start as
-Labs experiments: Yarn and pnpm lockfiles for `lockfile-sync`, and workspace
-package detection, are the strongest candidates.
+**Publish 0.2.0.** The release is prepared: versions are 0.2.0, the
+changelog and [release notes](docs/releases/0.2.0.md) are written, the wheel
+bundles the dashboard, and `.github/workflows/release.yml` publishes on a
+`v*` tag. The Python distribution is `repodoctor-local`, because PyPI treats
+`repodoctor` as the same name as the unrelated `repo-doctor` project. What
+remains needs the maintainer's accounts: the one-time PyPI and GitHub
+environment setup in [docs/releasing.md](docs/releasing.md), merging to
+`main`, and pushing the `v0.2.0` tag. Until then the documented
+`pip install repodoctor-local` does not work.
+
+After the release, new work can start as Labs experiments: Yarn and pnpm
+lockfiles for `lockfile-sync`, and workspace package detection, are the
+strongest candidates. Windows and macOS CI runners are the largest testing
+gap.
 
 ## Known gaps carried forward
 
@@ -57,7 +63,7 @@ package detection, are the strongest candidates.
   requirement includes.
 - Support Docker Desktop and rootless Docker endpoints explicitly.
 - Validate the port and executable probes on Windows and macOS CI runners.
-- Publish versioned distributions and document a release workflow.
+- Publish 0.2.0 to PyPI (see Next recommended step).
 - Run plugins with a timeout or in a separate process.
 - Read commits in Git repositories that use the reftable format.
 - Publish the VS Code extension and test it in a real VS Code instance.

@@ -182,6 +182,24 @@ axe-core on every page and dashboard view in CI.
   chooses to write. The scanner and dashboard keep reports local.
   CI disables Next.js build telemetry with `NEXT_TELEMETRY_DISABLED=1`.
 
+## Packaging and releases
+
+The Python distribution is published as `repodoctor-local`; the import
+package and the command are `repodoctor`. Release and CI builds copy the
+static dashboard export into `repodoctor/_dashboard` before `python -m
+build`, so a wheel serves the dashboard without Node.js. `repodoctor
+dashboard` prefers a checkout's `apps/dashboard/out` when it has an
+`index.html`, then the bundled copy, and `--assets` overrides both. The
+bundled directory is ignored by Git.
+
+`.github/workflows/release.yml` runs on `v*` tags. It refuses a tag that
+does not match the version files, the changelog, and the release notes; runs
+the tests; builds and smoke-tests the wheel; and publishes to PyPI with
+Trusted Publishing, so no upload token is stored. Only the publish job gets
+`id-token: write`, inside the `pypi` environment, which can require a
+maintainer's approval; only the GitHub release job gets `contents: write`.
+[docs/releasing.md](releasing.md) is the checklist.
+
 
 ## Full feature audit
 

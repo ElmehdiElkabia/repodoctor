@@ -57,6 +57,8 @@ npm --prefix apps/vscode-extension run typecheck
 REPODOCTOR_EXECUTABLE="$PWD/.venv/bin/repodoctor" npm --prefix apps/vscode-extension test
 ```
 
+Maintainers publish releases by following [docs/releasing.md](docs/releasing.md).
+
 New checks whose behavior is still uncertain can start as a Labs
 experiment: add an `Experiment` to `repodoctor/labs.py` with tests in
 `tests/test_labs.py`, and keep its results out of `findings`. An experiment

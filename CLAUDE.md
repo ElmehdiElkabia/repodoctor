@@ -96,6 +96,10 @@ uncommitted config at the pre-installed Chromium with
 `launchOptions.executablePath` rather than installing another browser.
 
 Package build: `python -m build && python -m twine check --strict dist/*`.
+The distribution is `repodoctor-local` (PyPI refuses `repodoctor`); release
+builds bundle the dashboard export as `repodoctor/_dashboard` first. Releases
+follow `docs/releasing.md` and `.github/workflows/release.yml`; never push a
+release tag or publish without the maintainer's explicit request.
 CI (`.github/workflows/ci.yml`) runs the Python matrix (3.11, 3.14), the
 dashboard checks plus e2e, the VS Code extension tests and package, and a
 wheel smoke test.

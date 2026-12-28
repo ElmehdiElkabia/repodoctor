@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-Security fixes target the initial v0.1.x release line and the current
-`main` branch during release preparation.
+Security fixes target the latest release line, currently 0.2.x (published on
+PyPI as `repodoctor-local`), and the `main` branch. The unpublished 0.1.0
+release candidate is not supported.
 
 ## Report a vulnerability
 
