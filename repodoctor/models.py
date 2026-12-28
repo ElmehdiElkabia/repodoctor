@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from .cause_models import RootCauseAnalysis
 from .graph_models import DependencyMap
+from .lab_models import LabsReport
 from .onboarding_models import OnboardingGuide
 
 Severity = Literal["error", "warning"]
@@ -55,6 +56,8 @@ class Report:
     dependency_map: DependencyMap = field(default_factory=DependencyMap)
     root_causes: RootCauseAnalysis = field(default_factory=RootCauseAnalysis)
     onboarding: OnboardingGuide = field(default_factory=OnboardingGuide)
+    # Experimental results. Never counted in findings, checks, or has_errors.
+    labs: LabsReport = field(default_factory=LabsReport)
 
     @property
     def has_errors(self) -> bool:
@@ -76,4 +79,5 @@ class Report:
                 {**asdict(check), "finding_indexes": list(check.finding_indexes)}
                 for check in self.checks
             ],
+            "labs": self.labs.to_dict(),
         }

@@ -29,6 +29,7 @@ import type { DemoSample } from "@/lib/demo";
 import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
 import { HealthCardView } from "./health-card-view";
+import { LabsPanel } from "./labs-panel";
 import { OnboardingGuideView } from "./onboarding-guide";
 import { RepairView } from "./repair-view";
 import { RootCauseExplorer } from "./root-cause-explorer";
@@ -385,51 +386,54 @@ export function Dashboard({
               }}
             />
           ) : (
-            <section
-              aria-labelledby="results-heading"
-              aria-busy={loading}
-              className="mt-8 overflow-hidden rounded-xl border border-border bg-card"
-            >
-              <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-                <h2 id="results-heading" className="text-base font-semibold">
-                  Diagnostic results
-                </h2>
-                <div
-                  role="group"
-                  aria-label="Filter diagnostic results"
-                  className="flex flex-wrap gap-1 rounded-md border border-border bg-background p-1"
-                >
-                  {filters.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={filter === item}
-                      onClick={() => setFilter(item)}
-                      className={cn(
-                        "rounded px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring",
-                        filter === item
-                          ? "bg-muted text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {item === "all" ? "All" : results[item].label}
-                    </button>
-                  ))}
-                </div>
-              </header>
-              {visible?.length ? (
-                visible.map((check) => (
-                  <CheckRow key={check.id} check={check} report={report} />
-                ))
-              ) : (
-                <p
-                  role="status"
-                  className="border-t border-border px-6 py-9 text-center text-sm text-muted-foreground"
-                >
-                  No checks match this filter.
-                </p>
-              )}
-            </section>
+            <>
+              <section
+                aria-labelledby="results-heading"
+                aria-busy={loading}
+                className="mt-8 overflow-hidden rounded-xl border border-border bg-card"
+              >
+                <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                  <h2 id="results-heading" className="text-base font-semibold">
+                    Diagnostic results
+                  </h2>
+                  <div
+                    role="group"
+                    aria-label="Filter diagnostic results"
+                    className="flex flex-wrap gap-1 rounded-md border border-border bg-background p-1"
+                  >
+                    {filters.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        aria-pressed={filter === item}
+                        onClick={() => setFilter(item)}
+                        className={cn(
+                          "rounded px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring",
+                          filter === item
+                            ? "bg-muted text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {item === "all" ? "All" : results[item].label}
+                      </button>
+                    ))}
+                  </div>
+                </header>
+                {visible?.length ? (
+                  visible.map((check) => (
+                    <CheckRow key={check.id} check={check} report={report} />
+                  ))
+                ) : (
+                  <p
+                    role="status"
+                    className="border-t border-border px-6 py-9 text-center text-sm text-muted-foreground"
+                  >
+                    No checks match this filter.
+                  </p>
+                )}
+              </section>
+              {report.labs && <LabsPanel labs={report.labs} />}
+            </>
           )}
         </>
       )}

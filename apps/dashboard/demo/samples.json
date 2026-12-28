@@ -759,7 +759,12 @@
             "status": "passed",
             "finding_indexes": []
           }
-        ]
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
       },
       "repairs": {
         "findings": [
@@ -1205,7 +1210,12 @@
             "status": "passed",
             "finding_indexes": []
           }
-        ]
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
       },
       "repairs": {
         "findings": [
@@ -1611,7 +1621,12 @@
             "status": "passed",
             "finding_indexes": []
           }
-        ]
+        ],
+        "labs": {
+          "enabled": [],
+          "experiments": [],
+          "notices": []
+        }
       },
       "repairs": {
         "findings": [

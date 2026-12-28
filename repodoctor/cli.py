@@ -19,6 +19,7 @@ from rich.text import Text
 from . import environment_history
 from .diagnostics import diagnose
 from .health import badge_svg, build_card, card_markdown, card_svg
+from .labs import EXPERIMENTS
 from .models import Finding, Report
 from .monitor import MAX_ENTRIES, Event
 from .monitor import watch as monitor_watch
@@ -111,6 +112,45 @@ def _render(report: Report, explain: bool) -> None:
         console.print(
             "Run repodoctor explain with the same path to see recommended actions."
         )
+    _render_labs(console, report, explain)
+
+
+_LAB_STYLES = {
+    "passed": ("PASS", "green"),
+    "warning": ("WARN", "yellow"),
+    "failed": ("FAIL", "red"),
+    "skipped": ("SKIP", "dim"),
+}
+
+
+def _render_labs(console: Console, report: Report, explain: bool) -> None:
+    labs = report.labs
+    if not labs.enabled and not labs.notices:
+        return
+    console.print()
+    console.print(
+        Text(
+            "Labs (experimental, not counted in the results or exit code)", style="bold"
+        )
+    )
+    for result in labs.experiments:
+        label, style = _LAB_STYLES[result.status]
+        console.print(Text.assemble((f"{label} ", style), result.title))
+        for finding in result.findings:
+            line = Text.assemble(
+                (
+                    "  " + finding.severity.upper() + " ",
+                    "red" if finding.severity == "error" else "yellow",
+                ),
+                f"{finding.message} ({_display_path(finding.path)}, {finding.code})",
+            )
+            console.print(line)
+            if explain:
+                console.print(Text(f"    {finding.recommendation}"))
+        for note in result.notes:
+            console.print(Text(f"  {note}", style="dim"))
+    for notice in labs.notices:
+        console.print(Text(notice, style="yellow"))
 
 
 @app.command()
@@ -246,6 +286,60 @@ def list_plugins(
     console.print(
         f"Enable plugins with plugins = [...] in {project.config_path}. "
         "Plugins run with your permissions."
+    )
+
+
+@app.command("labs")
+def list_labs(
+    path: ProjectPath = Path("."),
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """List experimental checks and the ones this project enables."""
+    try:
+        project = load_project(validate_root(path))
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    rows = [
+        {
+            "id": experiment.id,
+            "title": experiment.title,
+            "description": experiment.description,
+            "enabled": experiment.id in project.labs,
+        }
+        for experiment in EXPERIMENTS.values()
+    ]
+    unknown = [name for name in project.labs if name not in EXPERIMENTS]
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "experiments": rows,
+                    "unknown": unknown,
+                    "notices": list(project.lab_notices),
+                },
+                indent=2,
+            )
+        )
+        return
+    console = Console()
+    table = Table("Experiment", "What it checks", "Enabled for project")
+    for row in rows:
+        table.add_row(
+            Text(str(row["id"])),
+            Text(str(row["description"])),
+            Text("yes" if row["enabled"] else "no"),
+        )
+    console.print(table)
+    for name in unknown:
+        console.print(
+            Text(f"Unknown experiment in configuration: {name}", style="yellow")
+        )
+    for notice in project.lab_notices:
+        console.print(Text(notice, style="yellow"))
+    console.print(
+        f"Enable experiments with labs = [...] in {project.config_path}. Their "
+        "results appear in a separate Labs section and never change exit codes."
     )
 
 
@@ -942,10 +1036,10 @@ def tui(
     interface.run()
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
-    # Support the original "repodoctor [PATH] [--json]" invocation.
-    if not args or args[0] not in {
+# Subcommands; anything else is treated as a path for the original
+# "repodoctor [PATH] [--json]" form. tests/test_labs.py keeps this in sync.
+COMMANDS = frozenset(
+    {
         "scan",
         "explain",
         "onboard",
@@ -954,15 +1048,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         "pr",
         "tui",
         "plugins",
+        "labs",
         "fix",
         "snapshot",
         "history",
         "diff",
         "dashboard",
         "mcp",
-        "--help",
-        "-h",
-    }:
+    }
+)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    # Support the original "repodoctor [PATH] [--json]" invocation.
+    if not args or args[0] not in COMMANDS | {"--help", "-h"}:
         args.insert(0, "scan")
     if args == ["-h"]:
         args = ["--help"]

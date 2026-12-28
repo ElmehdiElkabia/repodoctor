@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 
-from . import plugins
+from . import labs, plugins
 from .checks import environments, node, security
 from .checks import python as python_checks
 from .compose import read_compose
@@ -115,6 +115,7 @@ def diagnose(path: str | Path = ".") -> Report:
         record("plugins", "Plugins", start)
     for name, plugin in loaded:
         run(f"plugin:{name}", plugin.title, partial(plugins.run, name, plugin))
+    lab_results = labs.run(project)
     return Report(
         project.root,
         files_checked,
@@ -124,4 +125,5 @@ def diagnose(path: str | Path = ".") -> Report:
         dependency_map,
         analyze(findings, dependency_map),
         build_guide(project, findings, checks, compose),
+        lab_results,
     )

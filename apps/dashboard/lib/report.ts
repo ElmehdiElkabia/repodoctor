@@ -1,4 +1,5 @@
 import { isDependencyMap, type DependencyMap } from "./dependency-map";
+import { isLabsReport, type LabsReport } from "./labs";
 import { isOnboardingGuide, type OnboardingGuide } from "./onboarding";
 import { isRootCauseAnalysis, type RootCauseAnalysis } from "./root-causes";
 import { isRecord } from "./utils";
@@ -30,6 +31,7 @@ export type Report = {
   dependency_map?: DependencyMap;
   root_causes?: RootCauseAnalysis;
   onboarding?: OnboardingGuide;
+  labs?: LabsReport;
 };
 
 function isFinding(value: unknown): value is Finding {
@@ -62,6 +64,7 @@ export function isReport(value: unknown): value is Report {
     Array.isArray(checks) &&
     (value.onboarding === undefined ||
       isOnboardingGuide(value.onboarding, findings.length)) &&
+    (value.labs === undefined || isLabsReport(value.labs, isFinding)) &&
     (value.root_causes === undefined ||
       isRootCauseAnalysis(
         value.root_causes,

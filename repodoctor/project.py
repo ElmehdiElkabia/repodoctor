@@ -74,6 +74,10 @@ class Project:
     security_exclude: tuple[str, ...] = ()
     plugins: tuple[str, ...] = ()
     plugin_settings: dict[str, dict[str, Any]] = field(default_factory=dict)
+    labs: tuple[str, ...] = ()
+    # Problems with the labs setting. Reported in the labs section only, so
+    # the setting can never change stable findings or exit codes.
+    lab_notices: tuple[str, ...] = ()
 
     def has_file(self, name: str) -> bool:
         path = self.root / name
@@ -191,6 +195,23 @@ def _load_plugin_settings(project: Project, config: dict[str, Any]) -> None:
     project.plugin_settings = settings
 
 
+def _load_labs(project: Project, config: dict[str, Any]) -> None:
+    labs = config.get("labs", [])
+    if (
+        isinstance(labs, list)
+        and len(labs) <= 16
+        and all(isinstance(name, str) and _PLUGIN_NAME.fullmatch(name) for name in labs)
+    ):
+        project.labs = tuple(dict.fromkeys(labs))
+    else:
+        project.lab_notices = (
+            (
+                f"The labs setting in {project.config_path} was ignored: use a TOML "
+                'array of up to 16 experiment names such as ["lockfile-sync"].'
+            ),
+        )
+
+
 def load_project(root: Path) -> Project:
     project = Project(root)
     python_markers = (
@@ -304,6 +325,7 @@ def load_project(root: Path) -> Project:
             )
         )
     _load_plugin_settings(project, config)
+    _load_labs(project, config)
     project.docker = (
         docker
         if isinstance(docker, bool)
