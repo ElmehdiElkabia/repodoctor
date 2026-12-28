@@ -91,6 +91,10 @@ Open [127.0.0.1:8765/dashboard/](http://127.0.0.1:8765/dashboard/) and choose
 **Run scan**. The dashboard shows check statuses, explanations, copyable
 commands, and JSON export. The site root has a separate terminal demo with
 simulated results. Live scans use the directory selected in the terminal.
+The dashboard targets WCAG 2.2 AA: it works with a keyboard alone, announces
+scan and comparison results to screen readers, and honors reduced motion. See
+[docs/design-system.md](docs/design-system.md) for its colors, components,
+and accessibility rules.
 
 To use the API without building the frontend, start
 `repodoctor dashboard /path/to/project --api-only` and send an empty

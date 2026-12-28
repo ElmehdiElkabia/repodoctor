@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (215 Pytest tests, 10 Playwright tests, and
+verified against the source, the CLI, and the test suites (215 Pytest tests, 17 Playwright tests, and
 16 extension tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -35,17 +35,18 @@ not. **Not started** means no implementation exists.
 | 14 | Shareable Health Cards | Done | `health.py`; `repodoctor card` with card SVG, badge SVG, Markdown, and JSON; `POST /api/health-card`; dashboard **Health card** tab; MCP `get_health_card`; aggregates only with fixed check labels; `tests/test_health.py`, `health-card.spec.ts` |
 | 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
 | 16 | Public Interactive Demo | Partial | Landing page has a labeled simulated terminal demo; the static site can be hosted, but there is no hosted demo of the dashboard features with sample reports |
-| 17 | Premium UI/UX | Partial | Redesigned landing page, docs, and dashboard (Tailwind, shadcn/ui, Motion, React Flow, mobile layout); no documented design system or accessibility audit across the newer views |
+| 17 | Premium UI/UX | Done | Redesigned landing page, docs, and dashboard (Tailwind, shadcn/ui, Motion, React Flow, mobile layout); `docs/design-system.md` (tokens with measured contrast, components, states, status vocabulary, motion, terminal output, accessibility checklist); WCAG 2.2 AA audit with axe-core on every page and dashboard view in `accessibility.spec.ts`; announced scan, repair, health card, and comparison results; keyboard selection of dependency map nodes; 3:1 form field outlines; global reduced motion. Not yet tested with a screen reader |
 | 18 | Final Engineering Audit | Done | Full feature audit in `docs/architecture.md`: trust boundary review of every presentation, removal of the last Git invocation (`git_files.py`, `tests/test_git_files.py`), documentation drift fixed, verification on Python 3.11 and 3.13, dependency audits, and recorded remaining risks |
 
 ## Next recommended feature
 
-**17 — Premium UI/UX.** The audit verified behavior and boundaries, but the
-dashboard views added for Features 01–14 have not had an accessibility
-review. An accessibility audit (keyboard paths, focus order, contrast, screen
-reader labels, reduced motion) with fixes, plus a short documented design
-system for the dashboard and terminal UI, would finish the user-facing
-surface before the public demo (16) and Labs (15).
+**16 — Public Interactive Demo.** Every dashboard view now has automated
+accessibility coverage and a documented design system, so the user-facing
+surface is ready to show. A hosted, read-only build of the dashboard loaded
+with sample reports from `examples/` (no live scans, no API) would let people
+try the dependency map, Root Cause Explorer, comparison, and health card
+before installing. Labs (15) can follow once there is a place to show
+experimental work.
 
 ## Known gaps carried forward
 
@@ -58,3 +59,5 @@ surface before the public demo (16) and Labs (15).
 - Run plugins with a timeout or in a separate process.
 - Read commits in Git repositories that use the reftable format.
 - Publish the VS Code extension and test it in a real VS Code instance.
+- Test the dashboard with NVDA, VoiceOver, and Orca; automated checks cover
+  only part of WCAG.

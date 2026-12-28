@@ -106,6 +106,9 @@ available with a smaller base install and the API dependencies are optional.
 The landing page and docs can be served as static files on a public host. The
 dashboard requests a scan only from a localhost origin after a user action.
 [Next.js static export documentation](https://nextjs.org/docs/app/guides/static-exports)
+Its tokens, components, and WCAG 2.2 AA rules are in
+[design-system.md](design-system.md); `tests/accessibility.spec.ts` runs
+axe-core on every page and dashboard view in CI.
 
 ## Local trust boundaries
 

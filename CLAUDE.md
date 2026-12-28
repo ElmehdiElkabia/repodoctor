@@ -35,7 +35,7 @@ stdio MCP server, and a VS Code extension that runs the installed CLI.
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
 | `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
 | `apps/vscode-extension/` | VS Code extension (Feature 12): runs the installed CLI, Problems panel diagnostics; executable from user settings only |
-| `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e) |
+| `apps/dashboard/` | Next.js 16 static export (Tailwind 4, shadcn/ui, React Flow, Playwright e2e); follow `docs/design-system.md` and add new views to `tests/accessibility.spec.ts` |
 | `examples/` | Intentionally broken demo projects used by tests and docs |
 
 See `docs/architecture.md` for trust boundaries and `ROADMAP.md` for
