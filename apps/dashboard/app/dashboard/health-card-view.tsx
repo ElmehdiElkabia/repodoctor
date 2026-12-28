@@ -4,6 +4,7 @@ import { Download, HeartPulse } from "lucide-react";
 import { useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
+import { LiveStatus } from "@/components/live-status";
 import { Button } from "@/components/ui/button";
 import { isRecord } from "@/lib/utils";
 
@@ -94,6 +95,15 @@ export function HealthCardView() {
         status, counts, and check statuses only, without paths, package or
         variable names, values, or finding messages.
       </p>
+      <LiveStatus
+        message={
+          loading
+            ? "Creating the health card…"
+            : health
+              ? `Health card ready. Setup health: ${health.card.summary}.`
+              : ""
+        }
+      />
       {error && (
         <p role="alert" className="mt-3 text-sm text-danger">
           {error}
@@ -101,7 +111,7 @@ export function HealthCardView() {
       )}
       {health && (
         <div className="mt-5 space-y-5">
-          <p role="status" className="text-sm font-medium">
+          <p className="text-sm font-medium">
             Setup health: {health.card.summary}
           </p>
           <div className="overflow-x-auto rounded-lg border border-border bg-[#f6f8fa] p-4">

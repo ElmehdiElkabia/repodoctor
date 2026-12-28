@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CommandBlock } from "@/components/copy-button";
+import { LiveStatus } from "@/components/live-status";
 import { Button } from "@/components/ui/button";
 import { type Finding } from "@/lib/report";
 
@@ -77,6 +78,15 @@ export function RepairView({ root }: { root: string }) {
           {loading ? "Checking…" : overview ? "Refresh repairs" : "Load repair plan"}
         </Button>
       </div>
+      <LiveStatus
+        message={
+          loading
+            ? "Loading the repair plan…"
+            : overview
+              ? `Repair plan loaded: ${overview.actions.length} ${overview.actions.length === 1 ? "action" : "actions"}.`
+              : ""
+        }
+      />
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       {overview && (
         <>

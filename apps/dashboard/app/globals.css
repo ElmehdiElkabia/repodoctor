@@ -10,6 +10,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--primary);
   --color-danger: #ff9da6;
   --color-caution: #ebc77f;
@@ -27,6 +28,8 @@
   --primary: #72e4b2;
   --primary-foreground: #102519;
   --border: #272b29;
+  /* Form field outlines need 3:1 against every surface (WCAG 1.4.11). */
+  --input: #6b7370;
 }
 
 body {
@@ -54,4 +57,16 @@ summary:focus-visible {
     linear-gradient(to right, rgb(255 255 255 / 0.033) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at 68% 28%, black, transparent 70%);
+}
+
+/* Honor the operating system's reduced motion setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

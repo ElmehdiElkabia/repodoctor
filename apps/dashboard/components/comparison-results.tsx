@@ -21,6 +21,12 @@ export type ComparisonRow = {
   action: string | null;
 };
 
+export function summarizeComparison(rows: ComparisonRow[]): string {
+  const changed = rows.filter((row) => row.relevance !== "same");
+  const impact = changed.filter((row) => row.relevance === "impact").length;
+  return `${changed.length} ${changed.length === 1 ? "difference" : "differences"}, ${impact} with potential impact.`;
+}
+
 export function ComparisonResults({ rows, includeMatches = true }: {
   rows: ComparisonRow[];
   includeMatches?: boolean;
@@ -33,7 +39,7 @@ export function ComparisonResults({ rows, includeMatches = true }: {
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
           <h2 id="differences-heading" className="font-semibold">Snapshot comparison</h2>
-          <p role="status" className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {changed.length} {changed.length === 1 ? "difference" : "differences"} · {changed.filter((row) => row.relevance === "impact").length} with potential impact
           </p>
         </div>

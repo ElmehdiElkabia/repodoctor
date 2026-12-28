@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
 import { CommandBlock, CopyButton } from "@/components/copy-button";
+import { LiveStatus } from "@/components/live-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -177,8 +178,19 @@ export function Dashboard() {
   );
   const statuses = Object.keys(results) as CheckStatus[];
 
+  const errorCount =
+    report?.findings.filter((finding) => finding.severity === "error").length ?? 0;
+  const announcement = loading
+    ? "Checking the repository and local environment…"
+    : error
+      ? ""
+      : report
+        ? `Scan complete: ${errorCount} ${errorCount === 1 ? "error" : "errors"} and ${report.findings.length - errorCount} ${report.findings.length - errorCount === 1 ? "warning" : "warnings"}.`
+        : "";
+
   return (
     <main id="main" className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+      <LiveStatus message={announcement} />
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0 max-w-full">
           <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">
@@ -238,10 +250,7 @@ export function Dashboard() {
           </Link>
         </Card>
       ) : !report ? (
-        <div
-          role="status"
-          className="mt-8 rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground sm:p-7"
-        >
+        <div className="mt-8 rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground sm:p-7">
           {loading
             ? "Checking the repository and local environment…"
             : "Run a scan to see the checks and recommended actions for the repository selected in your terminal."}

@@ -54,7 +54,7 @@ const stateColors: Record<ComponentState, string> = {
   unknown: "text-muted-foreground",
 };
 const controlStyle =
-  "min-h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "min-h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 type FlowNode = Node<{ label: ReactNode }>;
 
 function layout(nodes: GraphNode[]): FlowNode[] {
@@ -373,7 +373,9 @@ function MapView({
       ) : (
         <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div
+            role="group"
             aria-label="Dependency graph canvas"
+            aria-describedby="dependency-map-keyboard-hint"
             className="h-92 min-w-0 overflow-hidden rounded-lg border border-border bg-background sm:h-120"
           >
             <ReactFlow
@@ -384,6 +386,13 @@ function MapView({
               }))}
               edges={edges}
               onNodeClick={(_, node) => setSelectedId(node.id)}
+              onNodesChange={(changes) => {
+                // Enter or Space on a focused node selects it without a click.
+                const chosen = changes.find(
+                  (change) => change.type === "select" && change.selected,
+                );
+                if (chosen?.type === "select") setSelectedId(chosen.id);
+              }}
               nodesDraggable={false}
               nodesConnectable={false}
               selectNodesOnDrag={false}
@@ -401,6 +410,10 @@ function MapView({
             aria-label="Component details"
             className="min-w-0 rounded-lg border border-border bg-background p-4"
           >
+            <p id="dependency-map-keyboard-hint" className="sr-only">
+              Press Tab to move between components and Enter to inspect one,
+              or choose a component from the Inspect component list.
+            </p>
             <label className="mb-4 flex flex-col gap-1.5 text-xs text-muted-foreground">
               Inspect component
               <select
