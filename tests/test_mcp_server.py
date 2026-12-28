@@ -20,6 +20,7 @@ from repodoctor import environment_history as history
 from repodoctor.cli import main
 from repodoctor.diagnostics import diagnose
 from repodoctor.mcp_server import create_server
+from repodoctor.onboarding import to_markdown
 from repodoctor.repairs import overview
 from repodoctor.snapshot_models import Platform, Snapshot, VersionObservation
 from repodoctor.snapshots import encode_snapshot
@@ -76,6 +77,7 @@ def test_lists_only_read_only_tools_scoped_to_the_startup_repository() -> None:
     assert {tool.name: sorted(tool.input_schema["properties"]) for tool in tools} == {
         "scan_repository": [],
         "plan_repairs": [],
+        "get_onboarding_guide": [],
         "list_checkpoints": ["before"],
         "compare_checkpoints": ["baseline", "candidate"],
         "compare_snapshots": ["baseline", "candidate"],
@@ -212,3 +214,11 @@ def test_stdio_transport_serves_scans_from_the_cli() -> None:
 
     report = payload(asyncio.run(run()))
     assert report["root"] == str(DEMO)
+
+
+def test_onboarding_guide_includes_findings_and_shareable_markdown() -> None:
+    guide = payload(call(DEMO, "get_onboarding_guide"))
+    report = diagnose(DEMO)
+    assert guide["steps"] == report.to_dict()["onboarding"]["steps"]
+    assert guide["findings"] == report.to_dict()["findings"]
+    assert guide["markdown"] == to_markdown(report.onboarding, DEMO.name)

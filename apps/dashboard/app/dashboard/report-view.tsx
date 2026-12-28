@@ -26,6 +26,7 @@ import {
 } from "@/lib/report";
 import type { RootCause } from "@/lib/root-causes";
 import { cn } from "@/lib/utils";
+import { OnboardingGuideView } from "./onboarding-guide";
 import { RepairView } from "./repair-view";
 import { RootCauseExplorer } from "./root-cause-explorer";
 
@@ -142,7 +143,9 @@ export function Dashboard() {
   const local = useSyncExternalStore(subscribe, isLoopback, serverSnapshot);
   const [report, setReport] = useState<Report>();
   const [scanCount, setScanCount] = useState(0);
-  const [view, setView] = useState<"results" | "map" | "causes" | "repairs">("results");
+  const [view, setView] = useState<
+    "results" | "map" | "causes" | "repairs" | "onboarding"
+  >("results");
   const [highlightedCause, setHighlightedCause] = useState<RootCause>();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [loading, setLoading] = useState(false);
@@ -316,8 +319,17 @@ export function Dashboard() {
             >
               Smart Repair
             </Button>
+            <Button
+              variant={view === "onboarding" ? "default" : "outline"}
+              aria-pressed={view === "onboarding"}
+              onClick={() => setView("onboarding")}
+            >
+              Onboarding
+            </Button>
           </div>
-          {view === "repairs" ? (
+          {view === "onboarding" ? (
+            <OnboardingGuideView report={report} />
+          ) : view === "repairs" ? (
             <RepairView key={scanCount} root={report.root} />
           ) : view === "map" ? (
             <DependencyMapView

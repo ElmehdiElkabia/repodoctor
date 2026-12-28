@@ -23,6 +23,7 @@ dashboard served by that API, and a read-only stdio MCP server.
 | `repodoctor/repair_plans.py`, `repairs.py` | Smart Repair plans, approved edits, backups, rollback (Feature 03) |
 | `repodoctor/snapshots.py`, `snapshot_models.py`, `snapshot_diff.py` | Sanitized snapshots and comparison (Feature 04) |
 | `repodoctor/environment_history.py`, `history_analysis.py` | SQLite checkpoint timeline (Feature 05) |
+| `repodoctor/onboarding.py`, `onboarding_models.py` | Ordered setup checklist and Markdown export (Feature 10) |
 | `repodoctor/local_state.py` | Private per-checkout state under `$XDG_STATE_HOME/repodoctor` |
 | `repodoctor/cli.py`, `api.py` | Presentation layers only |
 | `repodoctor/mcp_server.py` | Read-only MCP tools (Feature 07); optional `[mcp]` extra on the official SDK |
@@ -36,8 +37,10 @@ verified feature status.
 
 - Keep presentation out of the engine. Checks yield `Finding` objects with
   stable codes; the CLI, API, and dashboard render the same report shape.
-- A report shape change updates `models.py`, the CLI JSON, the API, the
-  dashboard validators in `apps/dashboard/lib/`, and the tests together.
+- A report shape change updates `models.py`, the CLI JSON, the API, the MCP
+  tools, the dashboard validators in `apps/dashboard/lib/`, and the tests
+  together. Report sections stay optional in the dashboard so older reports
+  still render.
 - Python is strictly typed (`mypy --strict`) and formatted with Ruff.
   Frontend code is TypeScript with ESLint.
 - Use synthetic fixtures in tests. Add demo projects under `examples/` only

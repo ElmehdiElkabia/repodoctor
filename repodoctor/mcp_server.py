@@ -17,6 +17,7 @@ from pydantic import Field
 from . import environment_history
 from .diagnostics import diagnose
 from .models import Report
+from .onboarding import to_markdown
 from .project import validate_root
 from .repairs import overview
 from .snapshot_diff import compare
@@ -27,7 +28,8 @@ RepoDoctor diagnoses why a local Python or Node.js checkout does not run.
 Every tool works on the one repository chosen when the server started and
 none of them change files, install software, or run project code.
 
-Start with scan_repository. Each finding has a stable code, a severity, a
+Start with scan_repository, or get_onboarding_guide for an ordered setup
+checklist. Each finding has a stable code, a severity, a
 location, and a recommended action; root_causes ranks the likely origins
 and dependency_map shows affected components. plan_repairs previews fixes
 for the operator to approve in the RepoDoctor CLI. Use the checkpoint and
@@ -112,6 +114,25 @@ def create_server(path: str | Path) -> MCPServer:
                 return overview(root, report)
             except (OSError, RuntimeError, ValueError, TypeError) as error:
                 raise ToolError("Repair history is unavailable.") from error
+
+    @server.tool(title="Get onboarding guide", annotations=_READ_ONLY)
+    def get_onboarding_guide() -> dict[str, Any]:
+        """Return an ordered setup checklist for a fresh clone.
+
+        Steps cover runtimes, dependencies, configuration, services, and
+        verification, with commands derived from the repository's files.
+        Each status (done, action, or review) and finding reference describes
+        this machine. `markdown` is a shareable checklist without local
+        results, suitable for an onboarding document.
+        """
+        with local_scan():
+            report = scan()
+        data = report.to_dict()
+        return {
+            "findings": data["findings"],
+            **data["onboarding"],
+            "markdown": to_markdown(report.onboarding, root.name),
+        }
 
     @server.tool(title="List environment checkpoints", annotations=_READ_ONLY)
     def list_checkpoints(before: CheckpointId | None = None) -> dict[str, Any]:

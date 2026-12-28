@@ -17,6 +17,8 @@ from rich.text import Text
 from . import environment_history
 from .diagnostics import diagnose
 from .models import Report
+from .onboarding import to_markdown
+from .onboarding_models import PHASES
 from .project import read_file, validate_root
 from .repair_plans import Change, build_plan, prepare_edit
 from .repairs import RepairRun, apply, rollback, rollback_preview
@@ -116,6 +118,80 @@ def scan(
 def explain(path: ProjectPath = Path(".")) -> None:
     """Scan a repository and show how to address each issue."""
     _scan(path, as_json=False, explain=True)
+
+
+_STEP_STYLES = {
+    "done": ("DONE", "green"),
+    "action": ("TODO", "red"),
+    "review": ("CHECK", "yellow"),
+}
+
+
+@app.command()
+def onboard(
+    path: ProjectPath = Path("."),
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+    markdown: Annotated[
+        bool,
+        typer.Option(
+            "--markdown", help="Print a shareable checklist without local results"
+        ),
+    ] = False,
+) -> None:
+    """Show an ordered setup checklist for a fresh clone."""
+    if json_output and markdown:
+        typer.echo("Choose either --json or --markdown.", err=True)
+        raise typer.Exit(2)
+    try:
+        report = diagnose(path)
+    except (OSError, RuntimeError) as error:
+        typer.echo(f"repodoctor: {_display_path(str(error))}", err=True)
+        raise typer.Exit(2) from None
+    if json_output:
+        data = report.to_dict()
+        payload = {
+            "root": data["root"],
+            "findings": data["findings"],
+            **data["onboarding"],
+        }
+        typer.echo(json.dumps(payload, indent=2))
+        return
+    if markdown:
+        typer.echo(to_markdown(report.onboarding, report.root.name), nl=False)
+        return
+    console = Console()
+    console.print(
+        Panel(Text(_display_path(str(report.root))), title="RepoDoctor onboarding")
+    )
+    number = 0
+    for phase, title in PHASES.items():
+        steps = [step for step in report.onboarding.steps if step.phase == phase]
+        if not steps:
+            continue
+        console.print(Text(title, style="bold"))
+        for step in steps:
+            number += 1
+            label, style = _STEP_STYLES[step.status]
+            line = Text(f"{number:>2}. ")
+            line.append(f"{label:<5}", style=style)
+            line.append(f" {step.title}")
+            console.print(line)
+            console.print(Text(f"      {step.detail}"))
+            for command in step.commands:
+                console.print(Text(f"      $ {command}", style="cyan"))
+            for index in step.finding_indexes:
+                finding = report.findings[index]
+                console.print(
+                    Text(
+                        f"      {finding.severity.upper()}: {finding.message}",
+                        style="red" if finding.severity == "error" else "yellow",
+                    )
+                )
+    pending = sum(step.status == "action" for step in report.onboarding.steps)
+    console.print(
+        f"{pending} step(s) need action. DONE and TODO reflect this machine; "
+        "CHECK steps need manual confirmation."
+    )
 
 
 def _preview(console: Console, changes: Sequence[Change]) -> None:
@@ -551,6 +627,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args or args[0] not in {
         "scan",
         "explain",
+        "onboard",
         "fix",
         "snapshot",
         "history",

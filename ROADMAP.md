@@ -1,8 +1,8 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (125 Pytest tests and
-8 Playwright tests passing). **Done** means the feature ships in the CLI and,
+verified against the source, the CLI, and the test suites (143 Pytest tests and
+9 Playwright tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
 not. **Not started** means no implementation exists.
@@ -28,7 +28,7 @@ not. **Not started** means no implementation exists.
 | 07 | MCP Server | Done | `repodoctor mcp` on stdio with the optional `[mcp]` extra; five read-only tools for scans, repair plans, checkpoints, and snapshot comparison; `tests/test_mcp_server.py` |
 | 08 | Pull Request Doctor | Not started | No Git diff or pull request analysis |
 | 09 | Security Doctor | Done | `checks/security.py`: committed credential patterns, Git-tracked sensitive files read from the index without running Git, and Compose data stores published beyond loopback; `security` and `security_exclude` settings; `tests/test_security.py`. Dependency advisories are out of scope offline |
-| 10 | Automatic Onboarding Guide | Partial | `explain` gives per-finding next steps and Smart Repair orders manual actions; no generated end-to-end setup guide |
+| 10 | Automatic Onboarding Guide | Done | `onboarding.py`; `repodoctor onboard` with terminal, `--json`, and committable `--markdown` output; `onboarding` in scan JSON; dashboard **Onboarding** tab; MCP `get_onboarding_guide`; `tests/test_onboarding.py`, `onboarding.spec.ts` |
 | 11 | Interactive Terminal UI | Not started | Rich renders static tables; no interactive TUI |
 | 12 | VS Code Extension | Not started | No extension package |
 | 13 | Plugin System | Not started | Checks are registered directly in `diagnostics.py`; no discovery or plugin API |
@@ -40,12 +40,13 @@ not. **Not started** means no implementation exists.
 
 ## Next recommended feature
 
-**10 — Automatic Onboarding Guide.** The building blocks exist: per-finding
-recommendations, root-cause ordering, Smart Repair plans, and manifest
-discovery. A guide would turn one scan into an ordered setup checklist for a
-fresh clone (runtimes, dependencies, environment names, services, and
-verification commands), rendered in the CLI, dashboard, and MCP server from
-the same engine output.
+**13 — Plugin System.** Checks are registered directly in `diagnostics.py`.
+A small, opt-in plugin interface for installed Python packages (entry points
+that yield the existing `Finding` type, enabled by name in the project's
+RepoDoctor configuration) would let teams add organization-specific checks
+while every presentation, root-cause analysis, repair plans, and onboarding
+pick them up unchanged. It needs a clear trust model, because plugins run
+code in the scanning process.
 
 ## Known gaps carried forward
 

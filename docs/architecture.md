@@ -7,6 +7,8 @@ repodoctor/
   models.py     Typed findings and reports shared by CLI and API
   diagnostics.py
   repair_plans.py Verified repair rules and sanitized previews
+  onboarding.py  Ordered setup checklist and Markdown export
+  onboarding_models.py  Guide steps shared by every presentation
   repairs.py     Approved file edits, backups, rollback, and history
   snapshots.py   Collect shareable environment observations
   snapshot_models.py  Versioned format and strict import validation
@@ -27,6 +29,12 @@ and recommended action. Typer and Rich render the report at the terminal.
 FastAPI returns the same data for the dashboard. Consumers can key on the
 finding code when displaying or grouping results. `checks` records the status
 of each applicable check and indexes into the existing `findings` array.
+
+The onboarding guide is built after the other checks from the same project
+metadata, check results, and Compose declarations. Step details and commands
+come from repository files and fixed templates; statuses and finding links
+come from the scan. Script and entry point names are validated before they
+appear in a command, and the guide never runs commands.
 
 Repair planning uses current diagnostic findings and orders manual actions
 using the root-cause report. The CLI handles consent. The executor validates

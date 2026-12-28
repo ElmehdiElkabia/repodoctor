@@ -96,6 +96,40 @@ To use the API without building the frontend, start
 `POST /api/scan` to the same loopback address. The CLI and API share one report
 shape. The `checks` array gives each check’s status and indexes into `findings`.
 
+## Onboarding guide
+
+Turn one scan into an ordered setup checklist for a fresh clone:
+
+```sh
+repodoctor onboard examples/python-onboarding
+repodoctor onboard --json
+repodoctor onboard --markdown > ONBOARDING.md
+```
+
+Steps run from runtimes through dependencies, configuration, services, and
+verification. Each one gives the commands and source files it was derived
+from and links to the findings that block it on this machine. **DONE** and
+**TODO** come from the scan. **CHECK** means RepoDoctor cannot verify the
+step, such as whether Compose services are running. Security and other
+remaining findings are listed as follow-ups. RepoDoctor prints the commands
+and never runs them.
+
+| Step | Derived from |
+| --- | --- |
+| Runtimes | `requires-python`, `.python-version`, `engines.node`, `.nvmrc`, and `.node-version` |
+| Python dependencies | `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`, or `Pipfile`, otherwise a virtual environment with `requirements.txt`, `requirements-dev.txt`, `dev-requirements.txt`, and an editable install of the project |
+| Node.js dependencies | `pnpm-lock.yaml`, `yarn.lock` (Yarn Berry with `.yarnrc.yml`), `bun.lock`, `package-lock.json`, or `npm install` without a lockfile; `corepack enable` for pnpm and Yarn when `packageManager` is declared |
+| Configuration | Variable names from `.env.example`, `.env.sample`, and `.env.template`, and the configured TCP ports |
+| Services | Docker and the services in the Compose file |
+| Verification | The `dev`, `start`, `build`, `test`, and `lint` package scripts, up to three `[project.scripts]` entry points, pytest configuration or a declared pytest dependency, and a final `repodoctor scan .` |
+
+Commands use POSIX shell syntax. `--markdown` prints a checklist without
+statuses, findings, or local paths, so it can be committed. Like the rest of
+the report, it names environment variables but never includes their values.
+The same guide appears as `onboarding` in scan JSON and `POST /api/scan`, on
+the dashboard's **Onboarding** tab, and through the MCP
+`get_onboarding_guide` tool.
+
 ## Interactive dependency map
 
 Run `repodoctor dashboard examples/dependency-map`, open the local dashboard,
@@ -348,7 +382,8 @@ Clients that use a JSON configuration accept the same command:
 
 | Tool | Result |
 | --- | --- |
-| `scan_repository` | The `repodoctor scan --json` report, including findings, recommended actions, the dependency map, and root causes. |
+| `scan_repository` | The `repodoctor scan --json` report, including findings, recommended actions, the dependency map, root causes, and the onboarding guide. |
+| `get_onboarding_guide` | The onboarding checklist with linked findings and a shareable Markdown version. |
 | `plan_repairs` | A fresh Smart Repair plan with change previews and repair history, matching `POST /api/repairs`. |
 | `list_checkpoints` | The environment timeline, newest first. Pass `before` to page. |
 | `compare_checkpoints` | A comparison of two checkpoint IDs, or of the two most recent checkpoints when both are omitted. |

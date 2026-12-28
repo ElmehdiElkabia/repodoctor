@@ -8,6 +8,7 @@ from .checks import python as python_checks
 from .compose import read_compose
 from .graph import discover
 from .models import CheckResult, CheckStatus, Finding, Report, Severity
+from .onboarding import build_guide
 from .project import Project, load_project, validate_root
 from .root_causes import analyze
 
@@ -113,4 +114,5 @@ def diagnose(path: str | Path = ".") -> Report:
         tuple(checks),
         dependency_map,
         analyze(findings, dependency_map),
+        build_guide(project, findings, checks, compose),
     )
