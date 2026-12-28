@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- Add the dependency map, Root Cause Explorer, Smart Repair, snapshots and
+  comparison, and the Environment Time Machine (Features 01–05).
+- Add `repodoctor watch` live monitoring with optional checkpoints
+  (Feature 06).
+- Add a read-only MCP server with the optional `[mcp]` extra (Feature 07).
+- Add `repodoctor pr` to compare a branch with a saved base report and write
+  an escaped pull request comment (Feature 08).
+- Add the security check for committed credentials, tracked sensitive files,
+  and exposed Compose data stores (Feature 09).
+- Add `repodoctor onboard` and onboarding in the report, dashboard, and MCP
+  server (Feature 10).
+- Add `repodoctor tui` with the optional `[tui]` extra (Feature 11).
+- Add a VS Code extension that shows findings in the Problems panel
+  (Feature 12).
+- Add an opt-in plugin system and an example plugin (Feature 13).
+- Add shareable health cards as SVG, badge, Markdown, and JSON (Feature 14).
+- Read the Time Machine's Git HEAD commit from Git's files instead of running
+  `git`, so RepoDoctor no longer runs Git commands.
+
 ## 0.1.0 release candidate
 
 The first tagged public release will establish the CLI, report schema, and

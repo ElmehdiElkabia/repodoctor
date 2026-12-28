@@ -29,5 +29,10 @@ Run it with an interpreter, `PATH`, and dashboard build you trust. Its API is
 designed for loopback on a trusted single-user machine. Reports omit environment
 variable values and may include local paths, package names, and missing variable
 names. Review exports before sharing them. The [architecture notes](docs/architecture.md#local-trust-boundaries)
-describe the application boundary and the [release audit](docs/architecture.md#first-release-audit)
+describe the application boundary. The [full feature audit](docs/architecture.md#full-feature-audit)
+reviews every presentation, and the [release audit](docs/architecture.md#first-release-audit)
 records the pre-release verification.
+
+Plugins are installed Python packages that run inside RepoDoctor with your
+permissions whenever a project enables them. Install only plugins you trust,
+and set `REPODOCTOR_NO_PLUGINS=1` to disable them on a machine.

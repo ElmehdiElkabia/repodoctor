@@ -1,7 +1,7 @@
 # Roadmap
 
 Status reflects the code on the development branch as of December 28, 2026,
-verified against the source, the CLI, and the test suites (202 Pytest tests, 10 Playwright tests, and
+verified against the source, the CLI, and the test suites (215 Pytest tests, 10 Playwright tests, and
 16 extension tests passing). **Done** means the feature ships in the CLI and,
 where applicable, the API and dashboard, with automated coverage.
 **Partial** means some groundwork exists but the feature as described does
@@ -36,16 +36,16 @@ not. **Not started** means no implementation exists.
 | 15 | RepoDoctor Labs | Not started | No experimental feature area or flags |
 | 16 | Public Interactive Demo | Partial | Landing page has a labeled simulated terminal demo; the static site can be hosted, but there is no hosted demo of the dashboard features with sample reports |
 | 17 | Premium UI/UX | Partial | Redesigned landing page, docs, and dashboard (Tailwind, shadcn/ui, Motion, React Flow, mobile layout); no documented design system or accessibility audit across the newer views |
-| 18 | Final Engineering Audit | Partial | The v0.1.0 audit in `docs/architecture.md` predates Features 01–05; a final audit of the full feature set is pending |
+| 18 | Final Engineering Audit | Done | Full feature audit in `docs/architecture.md`: trust boundary review of every presentation, removal of the last Git invocation (`git_files.py`, `tests/test_git_files.py`), documentation drift fixed, verification on Python 3.11 and 3.13, dependency audits, and recorded remaining risks |
 
 ## Next recommended feature
 
-**18 — Final Engineering Audit.** Features 01–14 are now implemented, and the
-v0.1.0 audit in `docs/architecture.md` predates most of them. An audit of the
-full feature set would review trust boundaries across the CLI, API,
-dashboard, MCP server, plugins, terminal UI, and VS Code extension; check
-documentation against behavior; and record remaining risks before the
-remaining polish items (15–17).
+**17 — Premium UI/UX.** The audit verified behavior and boundaries, but the
+dashboard views added for Features 01–14 have not had an accessibility
+review. An accessibility audit (keyboard paths, focus order, contrast, screen
+reader labels, reduced motion) with fixes, plus a short documented design
+system for the dashboard and terminal UI, would finish the user-facing
+surface before the public demo (16) and Labs (15).
 
 ## Known gaps carried forward
 
@@ -55,5 +55,6 @@ remaining polish items (15–17).
 - Support Docker Desktop and rootless Docker endpoints explicitly.
 - Validate the port and executable probes on Windows and macOS CI runners.
 - Publish versioned distributions and document a release workflow.
-- Update `CHANGELOG.md` and the module list in `docs/architecture.md` for
-  Features 01–05.
+- Run plugins with a timeout or in a separate process.
+- Read commits in Git repositories that use the reftable format.
+- Publish the VS Code extension and test it in a real VS Code instance.

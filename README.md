@@ -60,6 +60,7 @@ recipe for producing an occupied port without installing the demo dependencies.
 | Ports and Docker | Probes configured TCP ports and checks the default local Docker daemon when Docker is enabled or a Dockerfile or Compose file is present. |
 | Python source | Checks syntax with the active interpreter without executing project source. |
 | Security | Finds credential patterns in committed files, sensitive files tracked by Git, and Compose data stores published beyond loopback. See [Security Doctor](#security-doctor). |
+| Plugins | Runs opt-in checks from installed packages that the project enables by name. See [Plugins](#plugins). |
 
 Configure TCP ports and Docker in the target project’s `pyproject.toml`.
 
@@ -95,6 +96,22 @@ To use the API without building the frontend, start
 `repodoctor dashboard /path/to/project --api-only` and send an empty
 `POST /api/scan` to the same loopback address. The CLI and API share one report
 shape. The `checks` array gives each check’s status and indexes into `findings`.
+Use `--port` to pick another port from 1024 to 65535 (default 8765) and
+`--assets` to serve an exported dashboard from another directory.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/scan` | Scan the startup directory and return the report. |
+| `POST /api/repairs` | Return the read-only repair plan and repair history. |
+| `POST /api/health-card` | Return the health card data, SVGs, and Markdown. |
+| `POST /api/snapshots/compare` | Compare two snapshot files sent as JSON strings. |
+| `GET /api/history` | List environment checkpoints, with `?before=ID` for older pages. |
+| `POST /api/history/capture` | Record an environment checkpoint. |
+| `GET /api/history/compare` | Compare two checkpoints by `baseline` and `candidate` ID. |
+
+Every endpoint accepts only local Host headers and rejects cross-origin
+browser requests. Scan endpoints accept no parameters or request body and
+run one at a time.
 
 ## Onboarding guide
 
@@ -347,8 +364,11 @@ history-backed `diff`, to work with another checkout.
 
 The SQLite database lives under `${XDG_STATE_HOME:-$HOME/.local/state}/repodoctor`,
 scoped to the resolved checkout path. Checkpoints record UTC capture and
-last-observed times and the Git HEAD commit when it can be verified. The Git
-commit describes HEAD and does not identify uncommitted edits. Repeating the
+last-observed times and the Git HEAD commit, which RepoDoctor reads from
+Git's files without running Git. Loose and packed references, detached HEAD,
+and linked worktrees are supported; repositories using the reftable format
+record no commit. The Git commit describes HEAD and does not identify
+uncommitted edits. Repeating the
 same snapshot at the same commit updates the most recent checkpoint.
 Nonconsecutive repeats keep their place in the timeline and share the
 stored snapshot payload.
@@ -365,10 +385,11 @@ healthy-to-failed transition and explain relevant differences. Timing alone
 cannot establish the cause.
 
 History keeps the most recent 100 checkpoints by default. Set a per-checkout
-limit between 1 and 1,000, remove a checkpoint or clear the timeline, and
-export a sanitized copy:
+limit between 1 and 1,000, list checkpoints older than an ID with `--before`,
+remove a checkpoint or clear the timeline, and export a sanitized copy:
 
 ```sh
+repodoctor history --before 40
 repodoctor history --keep 50
 repodoctor history --delete 12
 repodoctor history --clear

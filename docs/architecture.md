@@ -2,30 +2,36 @@
 
 ```text
 repodoctor/
-  checks/       Python, Node.js, environment, port, Docker, and security probes
-  project.py    Repository metadata and diagnostic configuration
-  models.py     Typed findings and reports shared by CLI and API
-  diagnostics.py
+  checks/        Python, Node.js, environment, port, Docker, and security probes
+  project.py     Repository metadata, configuration, and bounded file reads
+  models.py      Typed findings and reports shared by every presentation
+  diagnostics.py Runs applicable checks and plugins and builds the report
+  compose.py     Bounded Compose parsing with string-only YAML loading
+  graph.py, graph_models.py        Dependency map discovery
+  root_causes.py, cause_models.py  Root Cause Explorer ranking
   repair_plans.py Verified repair rules and sanitized previews
-  onboarding.py  Ordered setup checklist and Markdown export
+  repairs.py     Approved file edits, backups, rollback, and history
+  onboarding.py, onboarding_models.py  Ordered setup checklist and Markdown
   plugins.py     Public plugin API, opt-in loading, and output validation
   health.py      Shareable health card data, SVG, and Markdown
   monitor.py     Polling file fingerprints, rescans, and finding changes
   pull_request.py Base report validation, comparison, and safe Markdown
-  tui.py         Optional read-only Textual interface ([tui] extra)
-  onboarding_models.py  Guide steps shared by every presentation
-  repairs.py     Approved file edits, backups, rollback, and history
+  git_files.py   Git HEAD, reference, and worktree reads without running Git
   snapshots.py   Collect shareable environment observations
   snapshot_models.py  Versioned format and strict import validation
   snapshot_diff.py    Semantic comparison and relevance rules
   environment_history.py  SQLite checkpoints, deduplication, and retention
   history_analysis.py     Assessed health and checkpoint transitions
-  cli.py
-  api.py
-  mcp_server.py  Read-only MCP tools over stdio
-apps/dashboard/ Next.js static dashboard with Tailwind and shadcn/ui components
-tests/          Engine, CLI, and API tests
-.github/        Continuous integration
+  local_state.py Private per-checkout state directory
+  cli.py         Typer and Rich commands
+  tui.py         Optional read-only Textual interface ([tui] extra)
+  api.py         Loopback FastAPI endpoints and static dashboard serving
+  mcp_server.py  Read-only MCP tools over stdio ([mcp] extra)
+apps/dashboard/        Next.js static dashboard with Tailwind and shadcn/ui
+apps/vscode-extension/ VS Code extension that runs the installed CLI
+examples/      Broken demo projects and an example plugin package
+tests/         Engine, CLI, API, MCP, terminal UI, and Git file tests
+.github/       Continuous integration
 ```
 
 The engine loads one directory's manifests, invokes relevant checks, and
@@ -106,10 +112,13 @@ dashboard requests a scan only from a localhost origin after a user action.
 - Projects are read as data. The engine skips symlinked source files and
   directories, reads bounded regular files, and ignores common generated
   directories. It compiles Python source in memory without executing it.
-- The security check parses the Git index as bounded data instead of running
-  `git`, because repository configuration can make Git commands execute
-  programs. It rejects index paths that are absolute, contain `..`, or pass
-  through symlinked directories, and never stores matched values.
+- RepoDoctor never runs `git`, because repository configuration can make Git
+  commands execute programs. The security check parses the Git index as
+  bounded data, and the Time Machine reads HEAD, references, packed-refs, and
+  worktree metadata through `git_files.py`, accepting only well-formed
+  reference names and refusing symlinked files. Index paths that are
+  absolute, contain `..`, or pass through symlinked directories are rejected,
+  and matched secret values are never stored.
 - Plugins are installed packages that run in the RepoDoctor process. Project
   configuration selects plugins by entry point name but cannot install or
   locate code. Unnamed plugins are never imported, `REPODOCTOR_NO_PLUGINS`
@@ -132,11 +141,93 @@ dashboard requests a scan only from a localhost origin after a user action.
   arguments or write operations, and serializes scans with a lock. Its tools
   return the same sanitized reports without environment values, but names
   and paths reach the client's model.
+- The terminal UI and `watch` run in the operator's terminal on the chosen
+  directory. They poll file metadata only and render repository text as
+  plain text. The terminal UI never changes files.
+- The VS Code extension runs only in trusted workspaces. Its executable and
+  timeout come from user settings, so a workspace cannot choose what runs.
+  It runs the CLI without a shell, from the system temporary directory, with
+  fixed arguments, a timeout, and an output limit, and keeps report paths
+  inside the workspace folder.
+- `repodoctor pr` treats the base report as untrusted input: it is limited to
+  16 MiB and validated field by field, and finding text is escaped before it
+  reaches pull request Markdown.
+- Health cards are designed for publication. They contain aggregate counts
+  and fixed check labels, never paths, names, values, messages, or plugin
+  text.
 - Reports include local paths, dependency names, and environment variable
   names. Results live in process memory or in report exports the operator
   chooses to write. The scanner and dashboard keep reports local.
   CI disables Next.js build telemetry with `NEXT_TELEMETRY_DISABLED=1`.
 
+
+## Full feature audit
+
+Reviewed every presentation and trust boundary added since the first
+release: Features 01–14, the CLI, terminal UI, API, dashboard, MCP server,
+plugins, VS Code extension, packaging, CI, and documentation, on
+December 28, 2026.
+
+### Changes made
+
+- Removed RepoDoctor's last Git invocation. The Time Machine ran
+  `git rev-parse` in the scanned checkout to record the HEAD commit, and
+  repository configuration can make some Git commands run programs. It now
+  reads HEAD, loose and packed references, and linked-worktree metadata
+  directly through the new `git_files.py`, shared with the security check's
+  index reader. Tests compare the result with Git for loose, packed,
+  detached, worktree, and SHA-256 repositories, and confirm that a
+  `core.fsmonitor` program planted in a repository's config never runs.
+- Documented the remaining API endpoints, dashboard `--port` and `--assets`
+  options, `history --before`, and plugins in the checks table, and listed
+  every module in this document.
+- Added a changelog entry for Features 01–14 and pointed the security policy
+  at this audit and the plugin trust model.
+
+### Trust boundary review
+
+| Area | Controls verified | Residual risk |
+| --- | --- | --- |
+| Engine and checks | Bounded reads, symlink refusal, in-memory compilation, string-only YAML, port probes that bind without listening | Results describe one machine at one time |
+| Subprocess probes | Fixed tools outside the repository, fixed arguments, allowlisted environment, temporary working directory, 3-second timeout; no Git | Trusts the operator's `PATH` and Docker daemon |
+| Loopback API | `127.0.0.1` only, Host allowlist against DNS rebinding, Origin and fetch-metadata checks on every endpoint, bodiless scans, one scan at a time, anti-framing headers | Any local process can call it |
+| MCP server | Seven tools, all read-only and closed-world, no path inputs, bound to the startup directory | Names and paths reach the client's model |
+| Plugins | Opt-in by name, never imported unless enabled, kill switch, validated and namespaced findings, error details withheld | Plugin code is unsandboxed and runs wherever a scan runs, including the API, MCP server, and editor |
+| Repairs | Two allowlisted TOML edits, explicit consent, private backups, atomic replacement, rollback; the dashboard, terminal UI, MCP server, and extension only preview | Manual actions remain the operator's responsibility |
+| Snapshots and history | Allowlisted schema, strict import, name-only environment data, private SQLite state, bounded pages | Local state is protected only by file permissions |
+| Health cards and `pr` | Aggregates with fixed labels; untrusted base reports validated; Markdown escaped | Bare URLs in finding text can still autolink on GitHub |
+| Terminal UI and `watch` | Metadata-only polling, plain-text rendering, no file changes | None beyond the engine's |
+| VS Code extension | Workspace trust, user-only executable setting, no shell, temporary working directory, timeout and output limits, path containment | Not yet exercised in a real VS Code instance |
+
+### Verification performed
+
+- Ran 215 Python tests, Ruff lint and formatting, and strict mypy on
+  Python 3.13, and repeated the full suite and mypy on Python 3.11.18, the
+  oldest supported version.
+- Ran dashboard ESLint, TypeScript checking, the production build, and 10
+  Playwright tests in Chromium.
+- Ran 16 VS Code extension tests, including one against real CLI output, and
+  packaged the extension with `@vscode/vsce`.
+- Built the source distribution and wheel, passed `twine check --strict`,
+  and scanned a demo project from a fresh wheel install.
+- `pip-audit` on the installed Python environment and `npm audit` on both
+  lockfiles reported no known vulnerabilities. A pattern search found no
+  private keys or provider tokens in tracked files, and RepoDoctor's scan of
+  its own repository reported no findings.
+- Listed the MCP tools over the SDK client and confirmed their read-only
+  annotations and inputs, and checked every CLI command and option against
+  the README.
+
+### Remaining risks
+
+- Plugins run with the operator's permissions and are not sandboxed or
+  timed out.
+- Repositories using Git's reftable format record no commit in history.
+- The VS Code extension is unpublished and untested inside VS Code itself.
+- Windows and macOS remain outside the verification environment, including
+  the extension's process handling and the port and executable probes.
+- No versioned release has been published, so installs come from the
+  repository.
 
 ## First-release audit
 
